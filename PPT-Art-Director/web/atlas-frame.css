@@ -1,0 +1,5 @@
+html,body{margin:0;background:#f7f6ef;overflow:hidden}
+body>header{display:none}
+#lab{width:100%}
+main.wrap{margin:0 auto;padding:clamp(16px,1.5vw,26px) 0 10px;width:100%;--red:#2222ee}
+@media (min-width:1061px){main.wrap{grid-template-columns:minmax(0,1fr) clamp(296px,23vw,356px)}}

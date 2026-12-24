@@ -1,0 +1,405 @@
+{
+  "fps": 60,
+  "items": [
+    {
+      "id": "split",
+      "params": {
+        "fx": "split",
+        "duration": 0.62,
+        "ease": "dadSharp",
+        "distance": 44,
+        "blur": 8,
+        "delay": 0
+      },
+      "frames": [
+        0,
+        5,
+        10,
+        15,
+        20,
+        25,
+        30,
+        35,
+        40,
+        45,
+        50,
+        55
+      ],
+      "seconds": [
+        0.716,
+        0.908,
+        0.812
+      ],
+      "fontFamilies": [
+        "STZhongsong, SimSun, serif",
+        "Consolas, monospace",
+        "Consolas, monospace"
+      ],
+      "final": [
+        "潮起之前",
+        "TIDE RISING",
+        "2026.08"
+      ]
+    },
+    {
+      "id": "type-wave",
+      "params": {
+        "fx": "type-wave",
+        "duration": 0.68,
+        "ease": "back.out(1.35)",
+        "distance": 50,
+        "blur": 0,
+        "delay": 0
+      },
+      "frames": [
+        0,
+        6,
+        12,
+        19,
+        25,
+        31,
+        37,
+        43,
+        49,
+        56,
+        62,
+        68
+      ],
+      "seconds": [
+        0.83,
+        1.13,
+        0.98
+      ],
+      "fontFamilies": [
+        "STZhongsong, SimSun, serif",
+        "Consolas, monospace",
+        "Consolas, monospace"
+      ],
+      "final": [
+        "潮起之前",
+        "TIDE RISING",
+        "2026.08"
+      ]
+    },
+    {
+      "id": "type-flip",
+      "params": {
+        "fx": "type-flip",
+        "duration": 0.72,
+        "ease": "power3.out",
+        "distance": 14,
+        "blur": 0,
+        "delay": 0
+      },
+      "frames": [
+        0,
+        6,
+        12,
+        18,
+        24,
+        30,
+        37,
+        43,
+        49,
+        55,
+        61,
+        67
+      ],
+      "seconds": [
+        0.8475,
+        1.1025,
+        0.975
+      ],
+      "fontFamilies": [
+        "STZhongsong, SimSun, serif",
+        "Consolas, monospace",
+        "Consolas, monospace"
+      ],
+      "final": [
+        "潮起之前",
+        "TIDE RISING",
+        "2026.08"
+      ]
+    },
+    {
+      "id": "type-mask",
+      "params": {
+        "fx": "type-mask",
+        "duration": 0.56,
+        "ease": "power3.out",
+        "distance": 24,
+        "blur": 0,
+        "delay": 0
+      },
+      "frames": [
+        0,
+        4,
+        8,
+        12,
+        16,
+        20,
+        25,
+        29,
+        33,
+        37,
+        41,
+        45
+      ],
+      "seconds": [
+        0.623,
+        0.749,
+        0.686
+      ],
+      "fontFamilies": [
+        "STZhongsong, SimSun, serif",
+        "Consolas, monospace",
+        "Consolas, monospace"
+      ],
+      "final": [
+        "潮起之前",
+        "TIDE RISING",
+        "2026.08"
+      ]
+    },
+    {
+      "id": "type-focus",
+      "params": {
+        "fx": "type-focus",
+        "duration": 0.75,
+        "ease": "power2.out",
+        "distance": 34,
+        "blur": 12,
+        "delay": 0
+      },
+      "frames": [
+        0,
+        7,
+        13,
+        20,
+        26,
+        33,
+        39,
+        46,
+        52,
+        59,
+        65,
+        72
+      ],
+      "seconds": [
+        0.9,
+        1.2,
+        1.05
+      ],
+      "fontFamilies": [
+        "STZhongsong, SimSun, serif",
+        "Consolas, monospace",
+        "Consolas, monospace"
+      ],
+      "final": [
+        "潮起之前",
+        "TIDE RISING",
+        "2026.08"
+      ]
+    },
+    {
+      "id": "scramble",
+      "params": {
+        "fx": "scramble",
+        "duration": 0.72,
+        "ease": "dadSharp",
+        "distance": 16,
+        "blur": 0,
+        "delay": 0
+      },
+      "frames": [
+        0,
+        4,
+        8,
+        12,
+        16,
+        20,
+        24,
+        28,
+        32,
+        36,
+        40,
+        44
+      ],
+      "seconds": [
+        0.72,
+        0.72,
+        0.72
+      ],
+      "fontFamilies": [
+        "STZhongsong, SimSun, serif",
+        "Consolas, monospace",
+        "Consolas, monospace"
+      ],
+      "final": [
+        "潮起之前",
+        "TIDE RISING",
+        "2026.08"
+      ]
+    },
+    {
+      "id": "type-terminal",
+      "params": {
+        "fx": "type-terminal",
+        "duration": 0.95,
+        "ease": "none",
+        "distance": 0,
+        "blur": 0,
+        "delay": 0
+      },
+      "frames": [
+        0,
+        5,
+        10,
+        16,
+        21,
+        26,
+        31,
+        36,
+        41,
+        47,
+        52,
+        57
+      ],
+      "seconds": [
+        0.95,
+        0.95,
+        0.95
+      ],
+      "fontFamilies": [
+        "STZhongsong, SimSun, serif",
+        "Consolas, monospace",
+        "Consolas, monospace"
+      ],
+      "final": [
+        "潮起之前",
+        "TIDE RISING",
+        "2026.08"
+      ]
+    },
+    {
+      "id": "type-glitch",
+      "params": {
+        "fx": "type-glitch",
+        "duration": 0.74,
+        "ease": "sine.inOut",
+        "distance": 12,
+        "blur": 0,
+        "delay": 0
+      },
+      "frames": [
+        0,
+        4,
+        8,
+        12,
+        16,
+        20,
+        25,
+        29,
+        33,
+        37,
+        41,
+        45
+      ],
+      "seconds": [
+        0.74,
+        0.74,
+        0.74
+      ],
+      "fontFamilies": [
+        "STZhongsong, SimSun, serif",
+        "Consolas, monospace",
+        "Consolas, monospace"
+      ],
+      "final": [
+        "潮起之前",
+        "TIDE RISING",
+        "2026.08"
+      ]
+    },
+    {
+      "id": "type-digits",
+      "params": {
+        "fx": "type-digits",
+        "duration": 0.87,
+        "ease": "sine.out",
+        "distance": 18,
+        "blur": 0,
+        "delay": 0
+      },
+      "frames": [
+        0,
+        6,
+        11,
+        17,
+        23,
+        28,
+        34,
+        39,
+        45,
+        51,
+        56,
+        62
+      ],
+      "seconds": [
+        0.924,
+        1.032,
+        0.978
+      ],
+      "fontFamilies": [
+        "STZhongsong, SimSun, serif",
+        "Consolas, monospace",
+        "Consolas, monospace"
+      ],
+      "final": [
+        "潮起之前",
+        "TIDE RISING",
+        "2026.08"
+      ]
+    },
+    {
+      "id": "type-hybrid",
+      "params": {
+        "fx": "type-hybrid",
+        "duration": 1.06,
+        "ease": "power2.out",
+        "distance": 38,
+        "blur": 5,
+        "delay": 0
+      },
+      "frames": [
+        0,
+        7,
+        15,
+        22,
+        29,
+        36,
+        44,
+        51,
+        58,
+        65,
+        73,
+        80
+      ],
+      "seconds": [
+        1.15,
+        1.33,
+        1.24
+      ],
+      "fontFamilies": [
+        "STZhongsong, SimSun, serif",
+        "Consolas, monospace",
+        "Consolas, monospace"
+      ],
+      "final": [
+        "潮起之前",
+        "TIDE RISING",
+        "2026.08"
+      ]
+    }
+  ]
+}

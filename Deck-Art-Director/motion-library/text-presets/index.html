@@ -1,0 +1,36 @@
+<!doctype html>
+<html lang="zh-CN"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>文字动效 · Deck Art Director</title><link rel="stylesheet" href="text.css">
+</head><body>
+<main id="lab">
+ <nav aria-label="文字预设"><h2>字形与空间</h2><div id="form-presets"></div><h2>解码与刷新</h2><div id="code-presets"></div></nav>
+ <section class="demo">
+  <div id="screen"><div id="edition">字 样 研 究　 /　 TYPE IN MOTION</div>
+    <div class="samples" id="live"></div>
+    <div id="index">01 / 10</div>
+  </div>
+  <div class="transport"><button id="play" type="button" title="暂停">Ⅱ</button>
+    <button id="restart" title="重播" aria-label="重播">↺</button>
+    <input id="clock" type="range" aria-label="逐帧定位" step="1" min="0" value="0" max="60">
+    <output id="position"></output><label><input type="checkbox" id="loop" checked> 循环</label></div>
+ </section>
+ <aside>
+  <small id="fx"></small><h1 id="label"></h1><p id="about"></p>
+  <div class="direction"><b>搭配建议</b><p id="use"></p><b>注意</b><p id="avoid"></p></div>
+  <dl id="meta"></dl>
+  <button id="copy">复制动效属性</button>
+  <input id="attrs" readonly aria-label="动效属性" hidden>
+ </aside>
+ <section id="proof-panel"><div class="line"><b>默认样张 · 12 帧</b><span>共用一条时间轴　/　60 fps</span><a id="large" href="#" target="_blank" rel="noopener">查看原图 ↗</a></div>
+   <img id="card" width="1680" height="900" alt="相同中英数样张的十二帧时间表"></section>
+</main>
+<section id="capture" hidden></section>
+<script src="../../runtime/gsap/gsap.min.js"></script>
+<script src="../../runtime/gsap/CustomEase.min.js"></script>
+<script src="../../runtime/gsap/SplitText.min.js"></script>
+<script src="../../runtime/gsap/ScrambleTextPlugin.min.js"></script>
+<script src="../../runtime/motion-engine.js"></script>
+<script src="../../runtime/click-presenter.js"></script>
+<script src="text.js"></script>
+</body></html>

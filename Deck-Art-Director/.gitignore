@@ -1,0 +1,10 @@
+__pycache__/
+*.pyc
+.tmp/
+decks/*/verify/
+*.zip
+*.tgz
+node_modules/
+.history/
+motion-studies/
+.ruff_cache/

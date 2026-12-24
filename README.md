@@ -1,0 +1,64 @@
+# Art Director
+
+在同一个 Windows 工作台制作可编辑的 PowerPoint 和离线 HTML 演示。可以只用本地排版，也可以选择 Codex 或 Antigravity 协助创作。两个宿主可以独立安装。
+
+![深海声呐的三页放映画面](docs/sonar.png)
+
+**先看演示**　[下载仓库 ZIP](https://github.com/KujouVan/art-director/archive/refs/heads/main.zip)，解压后双击 [深海声呐](Deck-Art-Director/decks/deep-sonar/index.html) 的 `index.html`。第一页校准达到 100% 后，雷达仍会继续扫描。按方向键翻页，按 `P` 重播，按 `E` 改排版，按 `M` 调动画。
+
+| 输出 | 能做什么 | 交付 |
+| --- | --- | --- |
+| [PPT Art Director](PPT-Art-Director/README.md) | 导入 PPTX、设计封面、排版、配置原生动画、在 PowerPoint 实际渲染并审稿 | 可继续编辑的 PPTX |
+| [Deck Art Director](Deck-Art-Director/README.md) | 分步揭示、跨页转场、文字动效、镜头曲线、多对象联动、浏览器编辑和撤销重做 | 可编辑工程，或移除编辑器的单文件 HTML |
+
+## 本机启动
+
+在 Windows 10 或 11 安装 Python 3.10 以上版本、Node.js 22 以上版本和 Edge 或 Chrome。PowerPoint 渲染、重设计和原生动画验收需要桌面版 Microsoft PowerPoint。视频抽帧另需 FFmpeg。只放映仓库里的 HTML 示例时，用浏览器即可。
+
+用 PowerShell 在仓库根目录运行。若已下载 ZIP，跳过前两行。
+
+```powershell
+git clone https://github.com/KujouVan/art-director.git
+cd art-director
+python -m pip install -r PPT-Art-Director/requirements.txt
+python -X utf8 install.py
+python -X utf8 PPT-Art-Director/app.py
+```
+
+打开[新建演示](http://127.0.0.1:8765/#new)，选择 PPTX 或 HTML。可以从主题、正文、大纲、文档或现有 PPTX 开始。要直接体验，先选本地快速排版。命令行窗口关闭后本地服务停止。
+
+## 选择 AI 宿主
+
+默认的 `install.py` 只初始化本地工作台字体。需要 AI 创作时，在仓库根目录按需运行下列命令中的一条。
+
+| 使用方式 | 命令 |
+| --- | --- |
+| 只装 Codex | `python -X utf8 install.py codex` |
+| 只装 Antigravity | `python -X utf8 install.py antigravity` |
+| 两者都用 | `python -X utf8 install.py all` |
+
+安装后重新加载对应客户端。选择「AI 创作 · 当前聊天」时，将工作台生成的任务复制到相应宿主。按提示确认封面，再在「我的项目」检查并接收。插件会记录仓库路径，移动仓库或切换版本后给安装命令追加 `--upgrade`，以更新该宿主里的插件文件。已有定制请先备份。
+
+### 检查安装
+
+以下示例检查 Codex。只装 Antigravity 时，将两个命令的 `codex` 改为 `antigravity`。PPT 检查包括桌面 PowerPoint 环境。
+
+```powershell
+python -X utf8 PPT-Art-Director/scripts/install_skill.py doctor --target codex
+python -X utf8 Deck-Art-Director/scripts/install_skill.py doctor --target codex
+```
+
+## 编辑和交付
+
+- HTML 工程中，`Ctrl+S` 保存编辑稿。保留同目录的 `runtime` 和 `assets`。
+- 在 E 或 M 面板点「导出成品」，生成单个离线放映文件。从本地打开时，选择当前 HTML 所在的文件夹。放映版移除编辑功能，源码仍可手工修改。
+- [动效图集](http://127.0.0.1:8765/#motion) 可调节文字、场景和镜头动作。在线模板学习按需启用。需要持续运动的页面，参考[讲解停留检查](Deck-Art-Director/skills/deck-art-director/image-motion.md#讲解停留)。
+- 另外两个示例为[树荫下的一公里](Deck-Art-Director/decks/city-shade/index.html)和[闭馆前的九十分钟](Deck-Art-Director/decks/quiet-hours/index.html)。
+
+## 发行范围
+
+公开版保留工作台、插件规则、放映与编辑代码、动效组件、示例及测试。个人项目、私有参考图库、商用字库、学习原片、账号与机器配置不随包发布。子项目文档中标为本地扩展的案例及依赖这些素材的专项测试需自行准备相应资源。可选的外部生成后端默认关闭。
+
+[PowerPoint 构建工具 PPT Master](PPT-Art-Director/vendor/ppt-master/LICENSE)、[Noto Sans SC](Deck-Art-Director/decks/city-shade/assets/fonts/OFL.txt)、[动效组件署名](Deck-Art-Director/runtime/dad-components.NOTICE.md)、[GSAP](https://gsap.com/standard-license/) 和其他第三方依赖保留各自许可及署名。详见各项目的 `upstream`、`runtime` 和 `vendor` 目录。
+
+需要 DeepSeek Harness 适配时，另见 [art-director-dsh](https://github.com/KujouVan/art-director-dsh)。

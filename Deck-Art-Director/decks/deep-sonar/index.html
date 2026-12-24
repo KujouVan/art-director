@@ -1,0 +1,132 @@
+<!doctype html>
+<html lang="zh-CN"><head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>深海声呐</title>
+  <link rel="stylesheet" href="assets/fonts.css">
+  <link rel="stylesheet" href="runtime/vanilla-picker.css" data-html-deck-editor-runtime="0.1.8">
+  <link rel="stylesheet" href="runtime/html-deck-editor.css" data-html-deck-editor-runtime="0.1.8">
+  <link rel="stylesheet" href="runtime/click-presenter.css">
+  <link rel="stylesheet" href="runtime/motion-studio.css">
+  <style>
+
+*{box-sizing:border-box}html,body{margin:0;background:#020c12;color:#e0fff9;font-family:'Noto Sans SC',sans-serif}
+.slide{overflow:hidden;width:1920px;height:1080px;background:#04151c;position:relative;--c:#77fbe0;--o:#ff9553}
+.slide>*,.field,canvas,.hud>*,.readout>*,.caption>*{position:absolute}
+.field,canvas,.hud{inset:0;width:100%;height:100%;pointer-events:none}
+canvas{display:block}
+h1,h2,p{padding:0;margin:0;line-height:1.12}
+.mono,.hud,.data,.label{font-family:Consolas,monospace;font-weight:700}
+.hud{font-size:24px;letter-spacing:3px;color:#99bfbf}
+.brand{top:59px;left:88px;display:flex;align-items:center;gap:20px;color:#d2fdf5}
+.signal{height:44px;width:65px;display:flex;align-items:center;gap:5px}
+.signal i{background:var(--c);width:5px}
+.seq{top:64px;right:88px;font-size:24px;display:flex;align-items:center;gap:24px}
+.seq b{font-size:29px;color:#f0fffa}
+.seq i{display:block;width:168px;height:2px;background:linear-gradient(to right,var(--c) var(--n),#486364 var(--n))}
+.foot{left:90px;bottom:55px;font-size:20px;letter-spacing:2px;display:flex;align-items:center;gap:20px}
+.foot:before{content:'';width:70px;height:16px;display:block;background:repeating-linear-gradient(115deg,#72b4b5 0 3px,transparent 3px 8px)}
+.status{bottom:55px;right:90px;letter-spacing:2px;font-size:21px;color:#b4dcda}
+.status:before,.flag:before{content:'';display:inline-block;background:var(--o);width:11px;height:11px;margin-right:15px;vertical-align:2px}
+.hero{left:105px;top:298px}
+.label{font-size:26px;letter-spacing:6px;color:var(--c)}
+.hero h1{font:900 151px/1.17 'Noto Sans SC';letter-spacing:-6px;color:#eefff9;margin:22px 0 15px -9px}
+.hero p{letter-spacing:17px;font-size:41px;line-height:1.25}
+.readout{left:105px;top:716px;width:532px;height:130px}
+.readout .num{top:0;left:0;font:800 70px/1 'Noto Sans SC';letter-spacing:1px}
+.readout .cn{font-size:26px;right:0;top:29px;font-weight:500;color:#adcecf;letter-spacing:6px}
+.bar{height:14px;background:#204047;left:0;right:0;bottom:8px;mask:repeating-linear-gradient(to right,#000 0 12px,transparent 12px 17px)}
+.fill{height:100%;background:var(--c)}
+.ring{left:874px;top:98px;width:874px;height:874px;pointer-events:none}
+.title2{top:193px;left:97px}
+.title2 h2{font-size:90px;letter-spacing:1px;margin:19px 0;font-weight:750}
+.spec{top:189px;right:96px;text-align:right}
+.depth{font:800 90px/1 'Noto Sans SC';color:#f4fffc}
+.unit{font-size:40px;color:var(--c)}
+.scaleLabel{letter-spacing:3px;font-size:22px;color:#a9cfcf}
+.ping{top:344px;left:1330px;color:var(--o);font-size:24px;letter-spacing:2px}
+.ping p{font:500 29px/1.6 'Noto Sans SC';color:#e8ffff}
+.lock{left:103px;top:764px}
+.lock h2{font-size:103px;font-weight:850;letter-spacing:3px;margin-top:9px}
+.lock .label{font-size:29px;color:var(--o);letter-spacing:9px}
+.species{top:796px;right:91px;text-align:right}
+.species h2{font-weight:650;font-size:58px;letter-spacing:4px}
+.species p{font-size:25px;letter-spacing:3px;color:var(--c);margin-top:14px}
+.dad-hud:not(:hover){opacity:0}
+
+</style><style id="deck-stage-print-page-1" data-deck-stage-print-style="deck-stage-page-1">@page deck-stage-page-1 { size: 1920px 1080px; margin: 0; } @media print { html, body { margin: 0 !important; padding: 0 !important; background: none !important; overflow: visible !important; height: auto !important; } deck-stage[data-deck-print-page="deck-stage-page-1"], deck-stage[data-deck-print-page="deck-stage-page-1"] > * { page: deck-stage-page-1; } * { -webkit-print-color-adjust: exact; print-color-adjust: exact; } }</style></head><body>
+<deck-stage id="deckStage" width="1920" height="1080" data-transition="crossfade" data-playback="manual" data-deck-print-page="deck-stage-page-1" data-html-deck-editor-current-slide="0" style="">
+<section class="slide shot1" data-label="深海声呐" data-hold="5.45" data-dad-progress="{&quot;duration&quot;:4.2,&quot;values&quot;:[38, 52, 68, 84, 100],&quot;ramp&quot;:0.54,&quot;delay&quot;:0.36}" data-screen-label="01 深海声呐" data-om-validate="no_overflowing_text,no_overlapping_text,slide_sized_text" data-deck-slide="0" style="">
+  <div class="field" aria-label="声呐扫描" data-dad-cover=""><canvas width="1920" height="1080" aria-hidden="true"></canvas></div>
+  <svg class="ring" viewBox="0 0 874 874"><circle cx="437" cy="437" r="411" fill="none" stroke="#95ffdf" stroke-width="4" transform="rotate(-90 437 437)" data-dad-bind="path" style=""></circle></svg>
+<div class="hero"><div class="label flag" data-fx="fade" style="">01　/　ARRAY CALIBRATION</div>
+<h1 data-fx="left" data-fx-delay=".12" data-fx-distance="24" data-fx-duration="1.1" data-fx-ease="power2.out" style="">深海声呐</h1><p class="mono" data-fx="fade" data-fx-delay=".49" style="">DEEP SONAR</p></div>
+<div class="readout"><span class="num" data-dad-bind="{&quot;type&quot;:&quot;number&quot;,&quot;suffix&quot;:&quot;%&quot;}">100%</span><span class="cn">阵列校准</span>
+<div class="bar"><div class="fill" data-dad-bind="bar" style=""></div></div></div><div class="hud"><div class="brand"><div class="signal"><i style="height:9px"></i><i style="height:26px"></i><i style="height:43px"></i><i style="height:18px"></i><i style="height:31px"></i><i style="height:12px"></i><i style="height:21px"></i></div>PELAGIC　/　SNR–07</div>
+ <div class="seq"><b>01</b><i style="--n:33.333333333333336%"></i>03</div>
+ <div class="foot">NORTH PACIFIC　 /　 34° 12′ N　 149° 08′ E</div><div class="status">ARRAY　/　256 CH</div></div>
+  </section><section class="slide shot2" data-label="海沟搜索" data-hold="6.35" data-dad-progress="{&quot;duration&quot;:5.1,&quot;values&quot;:[0, 100],&quot;linear&quot;:true}" data-screen-label="02 海沟搜索" data-om-validate="no_overflowing_text,no_overlapping_text,slide_sized_text" data-deck-slide="1" style="">
+  <div class="field" aria-label="海床回声" data-dad-cover="" data-dad-shake="{&quot;type&quot;:&quot;rumble&quot;,&quot;delay&quot;:2.62,&quot;duration&quot;:1.35,&quot;strength&quot;:7,&quot;hz&quot;:6,&quot;rotation&quot;:0.17}" style=""><canvas width="1920" height="1080" aria-hidden="true"></canvas></div>
+  <div class="title2"><div class="label">02　/　ACTIVE SCAN</div><h2 data-fx="fade" data-fx-duration=".65">海沟搜索</h2></div>
+<div class="spec"><div class="scaleLabel">换能器深度　 /　 DEPTH</div><div class="depth"><span data-dad-bind="{&quot;type&quot;:&quot;number&quot;,&quot;from&quot;:76,&quot;to&quot;:168,&quot;end&quot;:56}">168</span> <span class="unit">M</span></div></div>
+<div class="ping mono" data-fx="fade" data-fx-delay="2.85" data-fx-duration=".48">ECHO　07<p>检测到移动回声</p></div><div class="hud"><div class="brand"><div class="signal"><i style="height:9px"></i><i style="height:26px"></i><i style="height:43px"></i><i style="height:18px"></i><i style="height:31px"></i><i style="height:12px"></i><i style="height:21px"></i></div>PELAGIC　/　SNR–07</div>
+ <div class="seq"><b>02</b><i style="--n:66.66666666666667%"></i>03</div>
+ <div class="foot">NORTH PACIFIC　 /　 34° 12′ N　 149° 08′ E</div><div class="status">SCAN　/　1.20 KM</div></div>
+  </section><section class="slide shot3 active visible" data-label="目标锁定" data-hold="6.65" data-dad-progress="{&quot;duration&quot;:5.4,&quot;values&quot;:[0, 100],&quot;linear&quot;:true}" data-screen-label="03 目标锁定" data-om-validate="no_overflowing_text,no_overlapping_text,slide_sized_text" data-deck-slide="2" style="" data-deck-active="">
+  <div class="field" aria-label="点云鲸与声波" data-dad-cover="" data-dad-shake="{&quot;type&quot;:&quot;charge&quot;,&quot;strength&quot;:32,&quot;hz&quot;:6.6,&quot;duration&quot;:1.7,&quot;delay&quot;:1,&quot;rotation&quot;:1.08,&quot;zoom&quot;:1.29,&quot;seed&quot;:91,&quot;flash&quot;:0.27,&quot;color&quot;:&quot;#aaefe6&quot;,&quot;timing&quot;:[[0.305,0.4]]}" style=""><canvas width="1920" height="1080" aria-hidden="true"></canvas></div>
+  <div class="lock"><div class="label" data-fx="fade" data-fx-delay="2.33" style="">SIGNAL ACQUIRED</div><h2 data-fx="wipe" data-fx-delay="2.47" data-fx-duration=".84" data-fx-distance="16" style="">目标锁定</h2></div>
+<div class="species" data-fx="fade" data-fx-delay="2.97" data-fx-duration=".82" style=""><h2>座头鲸</h2><p class="mono">MEGAPTERA NOVAEANGLIAE</p></div><div class="hud"><div class="brand"><div class="signal"><i style="height:9px"></i><i style="height:26px"></i><i style="height:43px"></i><i style="height:18px"></i><i style="height:31px"></i><i style="height:12px"></i><i style="height:21px"></i></div>PELAGIC　/　SNR–07</div>
+ <div class="seq"><b>03</b><i style="--n:100.0%"></i>03</div>
+ <div class="foot">NORTH PACIFIC　 /　 34° 12′ N　 149° 08′ E</div><div class="status">TRACK　/　ECHO 07</div></div>
+  </section>
+</deck-stage>
+
+
+  <script src="runtime/deck-stage.js" data-html-deck-editor-runtime="0.1.8"></script>
+  <script src="runtime/vanilla-picker.js" data-html-deck-editor-runtime="0.1.8"></script>
+  <script src="runtime/html-to-image.js" data-html-deck-editor-runtime="0.1.8"></script>
+  <script src="runtime/jspdf.umd.min.js" data-html-deck-editor-runtime="0.1.8"></script>
+  <script src="runtime/jszip.min.js" data-html-deck-editor-runtime="0.1.8"></script>
+  <script src="runtime/html-deck-editor.js" data-html-deck-editor-runtime="0.1.8"></script>
+  <script data-html-deck-editor-runtime="0.1.8">
+    (function () {
+      function mountHtmlDeckEditor() {
+        if (!document.getElementById("deckStage")) return;
+        if (!window.HtmlDeckEditor || window.__htmlDeckEditorMounted) return;
+        try {
+          window.editor = window.HtmlDeckEditor.mount();
+          window.__htmlDeckEditorMounted = true;
+        } catch (error) {
+          console.error("HtmlDeckEditor failed to mount.", error);
+        }
+      }
+      if (document.readyState === "loading") {
+        window.addEventListener("DOMContentLoaded", mountHtmlDeckEditor, { once: true });
+      } else {
+        mountHtmlDeckEditor();
+      }
+      window.addEventListener("load", mountHtmlDeckEditor, { once: true });
+    })();
+  </script>
+  <script src="runtime/gsap/gsap.min.js"></script>
+  <script src="runtime/gsap/CustomEase.min.js"></script>
+  <script src="runtime/gsap/SplitText.min.js"></script>
+  <script src="runtime/gsap/Flip.min.js"></script>
+  <script src="runtime/gsap/DrawSVGPlugin.min.js"></script>
+  <script src="runtime/gsap/ScrambleTextPlugin.min.js"></script>
+  <script src="runtime/dad-cues.js"></script>
+  <script src="runtime/motion-engine.js"></script>
+  <script src="runtime/motion-links.js"></script>
+  <script src="assets/hold.js"></script>
+  <script src="assets/sonar.js"></script>
+  <script src="runtime/motion-studio.js"></script>
+  <script src="runtime/click-presenter.js"></script>
+  <script src="runtime/auto-play.js"></script>
+  <script src="runtime/dad-components.js"></script>
+
+
+
+
+  
+  
+</body></html>

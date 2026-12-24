@@ -1,0 +1,99 @@
+format: dad.motion-style/1
+id: editorial-trace
+title: 离岛电台 · 描框点题
+tags:
+- 离岛电台
+- 杂志排版
+- 电台
+- 手绘圈注
+- 墨线
+- 描边
+- 圈注
+- 下划线
+- 数字强调
+- 关键数字
+- 核心指标
+- 昼夜
+- 频率
+- 重点标注
+palette:
+- '#f8f4e7'
+- '#092d4d'
+- '#ee4f29'
+- '#0c2543'
+- '#baff73'
+source: 离岛电台 · Island Radio
+usage: 先框定视线，数字落稳后补一笔下划线。适合单个核心指标、频率或节目名片。
+preview_segment: '2:0'
+pages:
+- transition: crossfade
+  effects:
+  - element: h1
+    data-fx: wipe
+    data-fx-delay: '1.7333'
+    data-fx-duration: '0.4667'
+    data-fx-blur: '0'
+  - element: p
+    data-fx: left
+    data-fx-delay: '1.8333'
+    data-fx-duration: '0.6000'
+    data-fx-blur: '0'
+  - element: p
+    data-fx: fade
+    data-fx-delay: '2.0667'
+    data-fx-duration: '0.4667'
+    data-fx-blur: '0'
+  - element: p
+    data-fx: fade
+    data-fx-delay: '2.1667'
+    data-fx-duration: '0.4667'
+    data-fx-blur: '0'
+  - element: div
+    data-fx: fade
+    data-fx-delay: '1.8333'
+    data-fx-duration: '0.9333'
+    data-fx-blur: '0'
+  - element: p
+    data-step: '1'
+    data-fx: left
+    data-fx-delay: '0.0000'
+    data-fx-duration: '0.7000'
+    data-fx-blur: '0'
+- transition: crossfade
+  effects:
+  - element: h2
+    data-fx: type-mask
+    data-fx-delay: '0.0000'
+    data-fx-duration: '0.6000'
+    data-fx-blur: '0'
+  - element: div
+    data-fx: fade
+    data-fx-delay: '0.3000'
+    data-fx-duration: '1.0333'
+    data-fx-blur: '0'
+  - element: p
+    data-fx: fade
+    data-fx-delay: '1.7333'
+    data-fx-duration: '0.4667'
+    data-fx-blur: '0'
+  - element: p
+    data-fx: left
+    data-fx-delay: '1.8333'
+    data-fx-duration: '0.5667'
+    data-fx-blur: '0'
+  - element: p
+    data-fx: fade
+    data-fx-delay: '2.0333'
+    data-fx-duration: '0.4667'
+    data-fx-blur: '0'
+  - element: div
+    data-fx: left
+    data-fx-delay: '1.9333'
+    data-fx-duration: '0.9667'
+    data-fx-blur: '0'
+  - element: p
+    data-step: '1'
+    data-fx: fade
+    data-fx-delay: '0.0000'
+    data-fx-duration: '0.5667'
+    data-fx-blur: '0'

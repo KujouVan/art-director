@@ -1,0 +1,84 @@
+format: dad.motion-style/1
+id: sonar-lock
+title: 深海声呐 · 扫描与锁定
+tags:
+- 深海声呐
+- 扫描
+- 探测
+- 回声
+- 震动
+- 镜头回撤
+- 进度联动
+- MG
+- 揭晓
+- 测量
+- 仪表
+- 点云
+- Chrono Horizon
+palette:
+- '#04151c'
+- '#77fbe0'
+- '#ff9553'
+- '#e0fff9'
+source: 深海声呐 · SIGNAL ACQUIRED
+usage: 揭晓前反向推近、短停，命中后迅速回撤并错开回弹，读数跟随同一进度，保持前景稳定。适合探测、检索与结果发布。
+preview_segment: '3:0'
+pages:
+- transition: crossfade
+  effects:
+  - element: section
+    data-dad-progress: '{"duration":4.2,"values":[38, 52, 68, 84, 100],"ramp":0.54,"delay":0.36}'
+  - element: div
+    data-dad-cover: null
+  - element: circle
+    data-dad-bind: path
+  - element: div
+    data-fx: fade
+  - element: h1
+    data-fx: left
+    data-fx-delay: '.12'
+    data-fx-distance: '24'
+    data-fx-duration: '1.1'
+    data-fx-ease: power2.out
+  - element: p
+    data-fx: fade
+    data-fx-delay: '.49'
+  - element: span
+    data-dad-bind: '{"type":"number","suffix":"%"}'
+  - element: div
+    data-dad-bind: bar
+- transition: crossfade
+  effects:
+  - element: section
+    data-dad-progress: '{"duration":5.1,"values":[0, 100],"linear":true}'
+  - element: div
+    data-dad-cover: null
+    data-dad-shake: '{"type":"rumble","delay":2.62,"duration":1.35,"strength":7,"hz":6,"rotation":0.17}'
+  - element: h2
+    data-fx: fade
+    data-fx-duration: '.65'
+  - element: span
+    data-dad-bind: '{"type":"number","from":76,"to":168,"end":56}'
+  - element: div
+    data-fx: fade
+    data-fx-delay: '2.85'
+    data-fx-duration: '.48'
+- transition: crossfade
+  effects:
+  - element: section
+    data-dad-progress: '{"duration":5.4,"values":[0, 100],"linear":true}'
+  - element: div
+    data-dad-cover: null
+    data-dad-shake: '{"type":"cinematic","delay":1,"duration":1.7,"zoom":1.29,"strength":32,"hz":6.6,"rotation":1.08,"flash":0.27,"color":"#aaefe6","seed":91}'
+  - element: div
+    data-fx: fade
+    data-fx-delay: '2.33'
+  - element: h2
+    data-fx: wipe
+    data-fx-delay: '2.47'
+    data-fx-duration: '.84'
+    data-fx-distance: '16'
+  - element: div
+    data-fx: fade
+    data-fx-delay: '2.97'
+    data-fx-duration: '.82'

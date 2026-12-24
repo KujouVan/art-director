@@ -1,0 +1,66 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <title>动效图集 · Deck Art Director</title>
+    <link rel="stylesheet" href="gallery.css" />
+  </head>
+  <body>
+    <header>
+      <div class="wrap">
+        <div class="brand">
+          <svg viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="3.6" aria-hidden="true">
+            <circle cx="24" cy="24" r="20" />
+            <path d="M4 24h40M24 4q-21 20 0 40M24 4q21 20 0 40M9 11q15 13 30 0M9 37q15-13 30 0" /></svg
+          ><b>Art Director</b>
+        </div>
+        <h1>动效图集</h1>
+        <span class="small">V4.7.4</span>
+        <a href="../decks/tide-atlas/index.html">看组合放映 <span>↗</span></a>
+      </div>
+    </header>
+    <main class="wrap">
+      <section class="stage">
+        <div class="screen">
+          <div id="cue-view" hidden></div><canvas id="plate" width="1920" height="1080"></canvas
+          ><canvas title="点击调整动效位置" id="screen" width="1920" height="1080"></canvas>
+        </div>
+        <div class="player">
+          <button title="暂停" aria-label="暂停" id="play">Ⅱ</button
+          ><button title="重播" aria-label="重播" id="replay">↺</button>
+          <input type="range" id="time" min="0" step=".001" max="1" value="0" aria-label="播放时间" />
+          <span id="stamp"></span><label class="check"><input type="checkbox" id="loop" checked /> 循环</label>
+        </div>
+        <div id="cue-tools" hidden><button id="slow">¼ 倍速</button><button id="track">显示轨迹</button><button id="advance">下一步</button></div>
+      </section>
+      <aside>
+        <div class="meta"><span id="serial"></span><span id="from"></span></div>
+        <h2 id="name"></h2>
+        <p id="desc"></p>
+        <div class="tools"><b>调整效果</b><button id="reset">重置</button></div>
+        <div id="params"></div>
+        <div class="tools">
+          <label class="check"><input type="checkbox" id="bg" checked /> 示意底图</label>
+          <button id="copy">复制动效代码</button>
+        </div>
+        <div id="transfer">
+          <button id="to-m">复制到 M</button><a href="../decks/sonar-motion-lab/index.html" target="_blank" rel="noopener">在《深海声呐》试用 ↗</a>
+        </div>
+        <div id="hint" role="status">在预览画面点选位置。复制时只带动效。</div>
+      </aside>
+      <div id="choices" aria-label="动效选择"></div>
+      <dialog id="code">
+        <h3>复制到 HTML 的页面内</h3>
+        <p>请手动复制下方内容。示意底图不会带入演示。</p>
+        <textarea readonly rows="8" aria-label="动效代码"></textarea>
+        <form method="dialog"><button>关闭</button></form>
+      </dialog>
+    </main>
+    <script src="../runtime/dad-components.js"></script>
+    <script src="../runtime/dad-cues.js"></script>
+    <script src="cues.js"></script>
+    <script src="plates.js"></script>
+    <script src="gallery.js"></script>
+  </body>
+</html>

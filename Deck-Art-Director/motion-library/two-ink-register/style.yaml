@@ -1,0 +1,97 @@
+format: dad.motion-style/1
+id: two-ink-register
+title: 叠印实验室 · 双色套印
+tags:
+- 叠印实验室
+- 套印
+- 叠印
+- 双色
+- 丝网印刷
+- 印刷
+- 版画
+- 交集
+- 交叠
+- 色版
+- 错版
+- 平面构成
+- 实验海报
+palette:
+- '#f5e9ca'
+- '#241a25'
+- '#fb482c'
+- '#1355ce'
+source: 叠印实验室 · OVERPRINT
+usage: 两层图形错时进入，重叠区域自然显色。适合讲解交集、合成和两种材料的关系。
+preview_segment: '2:0'
+pages:
+- transition: crossfade
+  effects:
+  - element: svg
+    data-fx: right
+    data-fx-duration: '0.98'
+    data-fx-delay: '0.01'
+    data-fx-blur: '0'
+  - element: svg
+    data-fx: left
+    data-fx-duration: '0.98'
+    data-fx-delay: '0.19'
+    data-fx-blur: '0'
+  - element: p
+    data-fx: fade
+    data-fx-duration: '0.72'
+    data-fx-delay: '0'
+    data-fx-blur: '0'
+  - element: h1
+    data-fx: stamp
+    data-fx-duration: '0.46'
+    data-fx-delay: '0.34'
+    data-fx-blur: '0'
+  - element: p
+    data-fx: left
+    data-fx-duration: '0.5'
+    data-fx-delay: '0.61'
+    data-fx-blur: '0'
+  - element: div
+    data-fx: stamp
+    data-fx-duration: '0.36'
+    data-fx-delay: '1.21'
+    data-fx-blur: '0'
+- transition: crossfade
+  effects:
+  - element: h2
+    data-fx: type-mask
+    data-fx-duration: '0.72'
+    data-fx-delay: '0'
+    data-fx-blur: '0'
+  - element: p
+    data-step: '1'
+    data-fx: fade
+    data-fx-duration: '0.72'
+    data-fx-delay: '0'
+    data-fx-blur: '0'
+  - element: div
+    data-fx: left
+    data-fx-duration: '1.23'
+    data-fx-delay: '0.1'
+    data-fx-blur: '0'
+  - element: div
+    data-fx: right
+    data-fx-duration: '1.28'
+    data-fx-delay: '0.32'
+    data-fx-blur: '0'
+  - element: p
+    data-fx: fade
+    data-fx-duration: '0.72'
+    data-fx-delay: '0.78'
+    data-fx-blur: '0'
+  - element: p
+    data-fx: fade
+    data-fx-duration: '0.72'
+    data-fx-delay: '1.06'
+    data-fx-blur: '0'
+  - element: p
+    data-step: '1'
+    data-fx: stamp
+    data-fx-duration: '0.42'
+    data-fx-delay: '0.17'
+    data-fx-blur: '0'

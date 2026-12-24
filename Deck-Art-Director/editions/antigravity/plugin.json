@@ -1,0 +1,12 @@
+{
+  "name": "deck-art-director",
+  "displayName": "Deck Art Director",
+  "description": "Antigravity 专属 HTML 美术导演演示插件（V4.7.4）：结合内置 Nano Banana 生图、共享平面风格/字体库与离线本地动效组件（场景 Canvas、震动曲线、进度联动、文字动效预设），制作支持讲解停留持续运动、E/M 互通编辑撤销与单文件放映版导出的高审美离线 HTML 演示稿，并经无头 Edge 分段抽帧验收。",
+  "version": "4.7.4",
+  "logo": "assets/logo.svg",
+  "suggestedPrompts": [
+    "用 Deck Art Director 做一个带本地动效组件、点击步进、讲解停留持续运动和跨页 Morph 的离线 HTML 演示，并抽帧验图给我看",
+    "版式参考这张海报、节奏参考这段视频，用 Deck Art Director 制作可按 E 改字、按 M 调动效并可导出单文件放映版的演示稿",
+    "按工作台任务书或 motion-notes.json 帧批注，用 Deck Art Director 完成整稿制作或定点精调并跑 Edge 无头验收"
+  ]
+}

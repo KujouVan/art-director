@@ -1,0 +1,197 @@
+format: dad.motion-style/1
+id: structural-layers
+title: 桥梁图解 · 分层推演
+tags:
+- 桥梁
+- 结构图
+- 结构拆解
+- 结构讲解
+- 知识讲解
+- 科普
+- 原理讲解
+- 工程
+- 受力
+- 图解
+- 分层推演
+- 机械原理
+- 教学
+- 技术拆解
+- 分步演示
+palette:
+- '#f3f1e9'
+- '#1b2723'
+- '#ddd8c5'
+- '#0e6b5c'
+- '#cf4629'
+source: 桥，是怎么站住的
+usage: 先给骨架，再加连接，最后叠上作用方向和解释。适合结构、流程和原理类点击教学。
+preview_segment: '4:2'
+pages:
+- transition: crossfade
+  effects:
+  - element: h1
+    data-fx: type-mask
+    data-fx-duration: '0.9'
+    data-fx-ease: power3.out
+  - element: div
+    data-step: '1'
+    data-fx: fade
+    data-fx-duration: '0.6'
+  - element: div
+    data-fx: wipe
+    data-fx-duration: '0.9'
+    data-fx-ease: power3.out
+- transition: shutter
+  effects:
+  - element: h2
+    data-fx: fade
+    data-fx-duration: '0.5'
+  - element: p
+    data-fx: fade
+    data-fx-duration: '0.5'
+  - element: div
+    data-step: '2'
+    data-fx: wipe
+  - element: div
+    data-step: '3'
+    data-fx: stamp
+  - element: b
+    data-fx: count
+    data-fx-duration: '0.9'
+  - element: div
+    data-step: '1'
+    data-fx: left
+    data-fx-ease: power2.out
+    data-fx-duration: '1'
+    data-fx-distance: '70'
+    data-fx-blur: '0'
+- transition: crossfade
+  effects:
+  - element: h2
+    data-fx: fade
+    data-fx-duration: '0.5'
+  - element: p
+    data-fx: fade
+    data-fx-duration: '0.5'
+  - element: div
+    data-step: '2'
+    data-fx: wipe
+  - element: div
+    data-step: '3'
+    data-fx: stamp
+  - element: div
+    data-step: '1'
+    data-fx: left
+    data-fx-ease: power2.out
+    data-fx-duration: '1'
+    data-fx-distance: '70'
+    data-fx-blur: '0'
+  - element: div
+    data-step: '2'
+    data-fx: fade
+    data-fx-duration: '0.7'
+- transition: crossfade
+  effects:
+  - element: h2
+    data-fx: fade
+    data-fx-duration: '0.5'
+  - element: p
+    data-fx: fade
+    data-fx-duration: '0.5'
+  - element: div
+    data-step: '3'
+    data-fx: wipe
+  - element: div
+    data-step: '4'
+    data-fx: stamp
+  - element: div
+    data-step: '1'
+    data-fx: left
+    data-fx-ease: power2.out
+    data-fx-duration: '1'
+    data-fx-distance: '70'
+    data-fx-blur: '0'
+  - element: div
+    data-step: '2'
+    data-fx: wipe
+    data-fx-duration: '0.95'
+    data-fx-ease: power2.out
+    data-fx-distance: '0'
+    data-fx-blur: '0'
+  - element: div
+    data-step: '3'
+    data-fx: fade
+    data-fx-duration: '0.6'
+- transition: crossfade
+  effects:
+  - element: h2
+    data-fx: fade
+    data-fx-duration: '0.5'
+  - element: p
+    data-fx: fade
+    data-fx-duration: '0.5'
+  - element: div
+    data-step: '3'
+    data-fx: wipe
+  - element: div
+    data-step: '4'
+    data-fx: stamp
+  - element: div
+    data-step: '1'
+    data-fx: left
+    data-fx-ease: power2.out
+    data-fx-duration: '1'
+    data-fx-distance: '70'
+    data-fx-blur: '0'
+  - element: div
+    data-step: '2'
+    data-fx: wipe
+    data-fx-duration: '0.95'
+    data-fx-ease: power2.out
+    data-fx-distance: '0'
+    data-fx-blur: '0'
+  - element: div
+    data-step: '3'
+    data-fx: fade
+    data-fx-duration: '0.6'
+- transition: crossfade
+  effects:
+  - element: h2
+    data-fx: fade
+    data-fx-duration: '0.5'
+  - element: div
+    data-step: '2'
+    data-fx: stamp
+  - element: b
+    data-fx: count
+    data-fx-duration: '0.9'
+  - element: div
+    data-fx: fade
+    data-fx-duration: '0.55'
+  - element: div
+    data-step: '1'
+    data-fx: left
+    data-fx-ease: power2.out
+    data-fx-duration: '1.05'
+    data-fx-distance: '80'
+    data-fx-blur: '0'
+- transition: crossfade
+  effects:
+  - element: h2
+    data-fx: fade
+    data-fx-duration: '0.5'
+  - element: p
+    data-fx: fade
+    data-fx-duration: '0.5'
+  - element: article
+    data-step: '1'
+    data-fx: wipe
+  - element: article
+    data-step: '1'
+    data-fx: wipe
+  - element: article
+    data-step: '1'
+    data-fx: wipe
+  - element: div
+    data-step: '2'
+    data-fx: wipe
