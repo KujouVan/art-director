@@ -1,10 +1,10 @@
 # 动效图集 · V4.7.4
 
-在本目录打开 [index.html](index.html)。选一张缩略图，可以暂停、重播、拖进度、点选画面位置，或关掉「示意底图」检查透明区域。调整各项参数后按「复制动效代码」。切换效果会保留本次调整，刷新或关闭前请复制需要的配置。右上角的[组合放映](../decks/tide-atlas/index.html)可直接观看《候潮》。
+在本目录打开 [index.html](index.html)。选一张缩略图，可以暂停、重播、拖进度、点选画面位置，或关掉「示意底图」检查透明区域。调整各项参数后按「复制动效代码」。切换效果会保留本次调整，刷新或关闭前请复制需要的配置。右上角的[示例放映](../decks/deep-sonar/index.html)可直接观看《深海声呐》。
 
 ## 在演示稿上使用
 
-在[试验版](../decks/sonar-motion-lab/index.html)或新建的 Anchor 稿中按 M。单击选中文本或图像，选择入场效果。原本静止的对象只在应用后加入播放。按「动效图集」可在当前步进编辑选中对象的震动，或新增一层场景动效。独立层可以点画面定位。试播时仍能回拖，按取消或 Esc 恢复原稿。应用后可用 Ctrl+Z 撤销，Ctrl+Y 或 Ctrl+Shift+Z 重做。新版 E 与 M 共用操作记录和本机草稿，可在[编辑示例](../exports/编辑与恢复/深海声呐/index.html)中体验。保存的 index.html 需要放回原目录，保留 assets 和 runtime。
+在[深海声呐](../decks/deep-sonar/index.html)或新建的 Anchor 稿中按 M。单击选中文本或图像，选择入场效果。原本静止的对象只在应用后加入播放。按「动效图集」可在当前步进编辑选中对象的震动，或新增一层场景动效。独立层可以点画面定位。试播时仍能回拖，按取消或 Esc 恢复原稿。应用后可用 Ctrl+Z 撤销，Ctrl+Y 或 Ctrl+Shift+Z 重做。新版 E 与 M 共用操作记录和本机草稿，可在[编辑示例](../decks/deep-sonar/index.html)中体验。保存的 index.html 需要放回原目录，保留 assets 和 runtime。
 
 工作台图集调好参数后点「复制到 M」。在演示稿按 M → 动效图集 → 从工作台图集载入，粘贴并按「载入参数」。只接收已有预设的参数，不接受 HTML 或脚本。固定前景时让选中对象单独受力，取消勾选则整个页面一起运动。进度联动在 M 面板直接编辑。
 
@@ -133,7 +133,7 @@ effect.render(0.6);  // 可往回定位
 
 ```powershell
 node tests/components.mjs
-python scripts/verify_deck.py decks/tide-atlas --out .tmp/review-tide --motion-policy dynamic --playback auto --canvas 1:0 --canvas 2:0 --canvas 3:0 --transition 2:3
+python scripts/verify_deck.py decks/deep-sonar --out .tmp/review-sonar --motion-policy dynamic --playback manual --canvas 1:0 --canvas 2:0 --canvas 3:0 --transition 2:3
 ```
 
 墨线圈注保留 [Apache 2.0 许可](../runtime/dad-components.LICENSE.txt)和[移植说明](../runtime/dad-components.NOTICE.md)。

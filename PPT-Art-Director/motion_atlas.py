@@ -169,8 +169,8 @@ def get(handler, key):
     if key.startswith("notes/"):
         place = folder(key.removeprefix("notes/"))
         return handler.send(dict(text=(place / "分析.md").read_text("utf-8-sig")))
-    if key in ("sonar", "decks/sonar-motion-lab/index.html"):
-        slug = "deep-sonar" if key == "sonar" else "sonar-motion-lab"
+    if key in ("sonar", "decks/deep-sonar/index.html", "decks/sonar-motion-lab/index.html"):
+        slug = "sonar-motion-lab" if key == "decks/sonar-motion-lab/index.html" else "deep-sonar"
         ident = next((k for k, path, _ in studio.existing() if path.name == slug), None)
         if not ident:
             raise ValueError("未找到深海声呐")
