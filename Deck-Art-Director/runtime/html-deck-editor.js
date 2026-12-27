@@ -108,7 +108,7 @@
       </div>
       <button class="editor-button" id="exportBtn" type="button">导出 PDF / 图片</button>
       <div class="toolbar-action-group save-action-group">
-        <button class="editor-button primary" id="saveBtn" type="button" title="保存 HTML (Cmd/Ctrl+S)，首次写入时选择文件">保存 HTML</button>
+        <button class="editor-button primary" id="saveBtn" type="button" title="保存 HTML (Cmd/Ctrl+S)，另存副本 (Ctrl+Shift+S)">保存 HTML</button>
         <button class="toolbar-help-button" id="saveHelpBtn" type="button" title="保存 HTML 说明" aria-label="保存 HTML 说明">?</button>
       </div>
       <button class="editor-button" id="publishBtn" type="button" title="导出单文件 HTML，保留放映与动效，移除编辑功能">导出成品</button>
@@ -200,7 +200,7 @@
         <div class="editor-help-body">
           <section class="editor-help-section">
             <h3>它会保存什么</h3>
-            <p>“保存 HTML”会把当前画面写入 index.html。浏览器允许覆盖时会直接写回你授权的文件；不支持覆盖时会下载新的 index.html。</p>
+            <p>从工作台选择「编辑并保存」后，Ctrl+S 写回当前工程并保留历史。直接打开 HTML 时，首次保存请明确选择原文件，后续保存沿用本次授权。浏览器只能下载时，原稿未写回。</p>
           </section>
           <section class="editor-help-section">
             <h3>图片和目录怎么处理</h3>
@@ -213,7 +213,7 @@
           <section class="editor-help-section">
             <h3>怎么用</h3>
             <ul>
-              <li>想继续编辑原项目：用保存或下载的 index.html 替换原项目里的同名文件。</li>
+              <li>Ctrl+Shift+S 另存副本，继续编辑的目标仍是原稿。独立浏览器里的 HTML 副本需要保留 assets 和 runtime。</li>
               <li>需要发给观众时，点「导出成品」。放映版是单个离线 HTML，保留动画和翻页，不含编辑器、草稿和批注。</li>
               <li>从本机打开时，首次导出请选择当前 HTML 所在的工程文件夹。资源只在本机读取。导出成品后，仍可用 Ctrl+S 保存工程。</li>
               <li>“导出 for-ai.md”只是给 AI 的交接文件；“保存 HTML”不会把批注或 anchor 写进正式 HTML。</li>
@@ -3186,7 +3186,7 @@
           event.preventDefault();
           event.stopPropagation();
           if (formTarget) event.target.blur();
-          if (!event.repeat) this.exportHtml();
+          if (!event.repeat) this.exportHtml(event.shiftKey);
           return;
         }
         if (!this.isActive || formTarget) return;
@@ -8498,7 +8498,7 @@
         return message;
       }
 
-      async exportHtml() {
+      async exportHtml(saveAs = false) {
         if (this.savingHtml) return;
         this.savingHtml = true;
         this.controls.save.disabled = true;
@@ -8509,26 +8509,28 @@
           const html = this.buildExportHtml(stage => {
             if (stage) fingerprint = this.stageFingerprint(stage.cloneNode(true));
           });
-          if (this.canWriteFile()) {
-            try {
-              await this.writeHtmlFile(html);
-            } catch (error) {
-              if (error?.name === "AbortError") {
-                this.toastMessage("已取消保存");
-                return "cancelled";
-              }
-              this.fileHandle = null;
-            }
-            if (this.fileHandle) {
-              this.markSourceSaved(entry, fingerprint);
-              this.toastMessage("已写入 HTML");
-              return "written";
-            }
+          if (!this.canWriteFile() && (saveAs || !this.fileHandle)) {
+            // The browser cannot tell us whether a download was kept, or where.
+            this.downloadHtml(html, saveAs);
+            this.toastMessage("已请求下载副本，未写回原稿。请保留 assets 和 runtime。");
+            return "downloaded";
           }
-          this.downloadHtml(html);
+          const handle = await this.writeHtmlFile(html, saveAs);
+          const name = handle.name || "index.html";
+          if (saveAs) {
+            this.toastMessage(`已另存 ${name}，未写回原稿`);
+            return "copy";
+          }
           this.markSourceSaved(entry, fingerprint);
-          this.toastMessage("已请求下载 index.html，请放回原项目目录");
-          return "downloaded";
+          this.toastMessage(`已写入 ${name}${this.hasUnsavedChanges() ? "，仍有新修改待保存" : ""}`);
+          return "written";
+        } catch (error) {
+          if (error?.name === "AbortError") {
+            this.toastMessage("已取消保存");
+            return "cancelled";
+          }
+          this.toastMessage("保存失败，修改仍在页面中。" + (error?.message || "请检查文件权限或磁盘空间"));
+          return "failed";
         } finally {
           this.savingHtml = false;
           this.controls.save.disabled = false;
@@ -8540,25 +8542,39 @@
         return window.isSecureContext && typeof window.showSaveFilePicker === "function";
       }
 
-      async writeHtmlFile(html) {
-        if (!this.fileHandle) {
-          this.fileHandle = await window.showSaveFilePicker({
-            suggestedName: "index.html",
-            types: [
-              {
-                description: "HTML 文件",
-                accept: { "text/html": [".html"] }
-              }
-            ]
-          });
+      async writeHtmlFile(html, saveAs = false) {
+        const handle = (!saveAs && this.fileHandle) || await window.showSaveFilePicker({
+          suggestedName: saveAs ? "index-copy.html" : "index.html",
+          types: [{ description: "HTML 文件", accept: { "text/html": [".html"] } }]
+        });
+        if (saveAs && this.fileHandle && (handle === this.fileHandle ||
+            await handle.isSameEntry?.(this.fileHandle))) {
+          throw Error("另存副本请选择其他文件");
         }
-        const writable = await this.fileHandle.createWritable();
-        await writable.write(html);
-        await writable.close();
+        if (!saveAs && this.fileHandle === handle && this.lastWrittenFile && handle.getFile) {
+          const current = await handle.getFile();
+          if (current.size !== this.lastWrittenFile.size || current.lastModified !== this.lastWrittenFile.lastModified) {
+            throw Error("所选文件已被其他程序修改，请另存副本后重新打开原稿");
+          }
+        }
+        const writable = await handle.createWritable();
+        try {
+          await writable.write(html);
+          await writable.close();
+        } catch (error) {
+          try { await writable.abort?.(); } catch {}
+          throw Error(error?.message || "文件写入没有完成");
+        }
+        if (!saveAs) {
+          this.fileHandle = handle;
+          try { this.lastWrittenFile = await handle.getFile?.(); }
+          catch { this.lastWrittenFile = null; this.fileHandle = null; }
+        }
+        return handle;
       }
 
-      downloadHtml(html) {
-        this.downloadText(html, "index.html", "text/html;charset=utf-8");
+      downloadHtml(html, saveAs = false) {
+        this.downloadText(html, saveAs ? "index-copy.html" : "index.html", "text/html;charset=utf-8");
       }
 
       downloadText(text, filename, type) {

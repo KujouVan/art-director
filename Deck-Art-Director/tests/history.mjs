@@ -7,11 +7,15 @@ import { withBrowser, sleep } from "../scripts/edge.mjs";
 
 const dest = ".tmp/history";
 const index = dest + "/index.html";
+// --http exercises the workbench-style transport. Keep the real file test as the default.
+const address = (origin, filename) => process.argv.includes("--http")
+  ? origin + "/" + encodeURIComponent(path.basename(filename))
+  : pathToFileURL(path.resolve(filename)).href;
 fs.mkdirSync(dest, { recursive: true });
 for (const file of ["assets", "index.html", "runtime"]) {
   fs.cpSync(file === "runtime" ? file : "decks/deep-sonar/" + file, dest + "/" + file, {recursive:true});
 }
-await withBrowser(dest, async c => {
+await withBrowser(dest, async (c, origin) => {
   c.ws.addEventListener("message", ({data}) => {
     const {method,params} = JSON.parse(data);
     if (method === "Page.javascriptDialogOpening" && params.type === "beforeunload")
@@ -30,7 +34,7 @@ await withBrowser(dest, async c => {
     throw Error("timeout " + condition);
   };
   async function visit(filename = index) {
-    await c.send("Page.navigate", {url: pathToFileURL(path.resolve(filename)).href});
+    await c.send("Page.navigate", {url: address(origin, filename)});
     await sleep(240);
     await wait("!!window.ClickPresenter?.motion && !!window.editor");
     await attach();
@@ -147,6 +151,31 @@ await withBrowser(dest, async c => {
   await wait("!editor.savingHtml");
   await check("picks===1 && writes.length===2 && !editor.hasUnsavedChanges()");
   const written = await ev("writes[1]");
+  await run(`window.originalHandle = editor.fileHandle;
+    editTitle("副本另存测试");
+    window.showSaveFilePicker = async () => ({
+      name: "other.html",
+      createWritable: async () => ({write: async html => window.copy = html, close: async () => {}})
+    })`);
+  await key("s",10);
+  await wait("!editor.savingHtml");
+  await check("editor.hasUnsavedChanges() && window.copy?.includes('副本另存测试') && editor.fileHandle === originalHandle");
+  await run(`editor.fileHandle = null;
+    window.showSaveFilePicker = async () => ({createWritable: async () => ({
+      write: async () => {}, close: async () => {throw new Error("disk full")}
+    })})`);
+  await key("s");
+  await wait("!editor.savingHtml");
+  await check("editor.hasUnsavedChanges() && !editor.fileHandle && editor.toast.textContent.includes('失败')");
+  await run("editor.controls.undo.click(); editor.fileHandle = originalHandle");
+  await check("!editor.hasUnsavedChanges()");
+  await run(`editor.lastWrittenFile={size:10,lastModified:123};
+    originalHandle.getFile=async()=>({size:10,lastModified:456}); editTitle("外部改稿竞争")`);
+  await key("s");
+  await wait("!editor.savingHtml");
+  await check("editor.hasUnsavedChanges() && writes.length===2 && editor.toast.textContent.includes('其他程序')");
+  await run("editor.controls.undo.click()");
+  console.log("PASS save-as preserves target, failed close and external edits are not marked saved");
   assert(written.includes('data-fx="type-focus"') && !/data-dad-transient|data-dad-preview|id="dadStudio"|id="dmRedo"|--dad-progress:|data-step-shown=/.test(written));
   fs.writeFileSync(index, written);
   await run("editor.toggleEditMode(false);m.seek(1,0,47);set('Fx','fade');m.frame(7);m.close()");
@@ -173,7 +202,7 @@ await withBrowser(dest, async c => {
   const text = fs.readFileSync(file,"utf8");
   assert(text.includes('data-fx="fade"') && text.includes("深海回声") && !text.includes("data-dad-transient"));
   fs.copyFileSync(file,dest+"/downloaded.html");
-  await check("!editor.hasUnsavedChanges()");
+  await check("editor.hasUnsavedChanges() && g('Draft').textContent.includes('未写回') && draft().stage.includes('fade')");
   fs.writeFileSync(index, written.replace("深海回声", "外部修改"));
   await c.send("Page.reload",{ignoreCache:true});
   await sleep(400);
@@ -186,8 +215,8 @@ await withBrowser(dest, async c => {
 });
 
 // A new profile ensures the reopened file cannot silently depend on a local draft.
-await withBrowser(dest, async c => {
-  await c.send("Page.navigate",{url:pathToFileURL(path.resolve(dest, "downloaded.html")).href});
+await withBrowser(dest, async (c, origin) => {
+  await c.send("Page.navigate",{url:address(origin, "downloaded.html")});
   for(let i=0;i<80 && !await c.eval("!!window.ClickPresenter?.motion");i++) await sleep(80);
   assert(await c.eval(`(() => {
     const title=document.querySelector(".shot1 h1"), side=document.querySelector(".shot3 .field");
@@ -202,8 +231,8 @@ await withBrowser(dest, async c => {
 // Check that leaving E reapplies the presenter step without storing it in the draft.
 const stepped = fs.readFileSync(dest + "/downloaded.html", "utf8").replace('<p class="mono" data-fx=', '<p data-step="1" class="mono" data-fx=');
 fs.writeFileSync(dest + "/stepped.html", stepped);
-await withBrowser(dest, async c => {
-  await c.send("Page.navigate",{url:pathToFileURL(path.resolve(dest, "stepped.html")).href});
+await withBrowser(dest, async (c, origin) => {
+  await c.send("Page.navigate",{url:address(origin, "stepped.html")});
   for(let i=0;i<80 && !await c.eval("!!window.ClickPresenter?.motion");i++) await sleep(80);
   await c.eval(`(() => {
     const m=ClickPresenter.motion;

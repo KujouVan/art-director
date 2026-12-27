@@ -32,7 +32,7 @@
         <select id="dmPage" aria-label="页面"></select>
         <select id="dmStep" aria-label="步进"></select>
         <span id="dmDraft" role="status"></span>
-        <button id="dmSave" title="保存 HTML (Ctrl+S)">保存 HTML</button>
+        <button id="dmSave" title="保存 HTML (Ctrl+S)，另存副本 (Ctrl+Shift+S)">保存 HTML</button>
         <button id="dmPublish" title="导出单文件 HTML，保留放映与动效，移除编辑功能">导出成品</button>
         <button id="dmClose" title="退出动效 (M / Esc)" aria-label="退出动效">${icon("M6 6L18 18M18 6L6 18")}</button>
       </div>
@@ -239,7 +239,7 @@
         if (show) build(saved, selected);
       }
     }
-    async function save(publish = false) {
+    async function save(publish = false, saveAs = false) {
       if (draft) {
         insertMessage("请先应用或取消当前试播，再保存或导出。");
         $("Draft").textContent = "请先应用或取消";
@@ -253,7 +253,7 @@
         release();
         let pending;
         try {
-          pending = publish ? editor.exportStandalone() : editor.exportHtml();
+          pending = publish ? editor.exportStandalone() : editor.exportHtml(saveAs);
         } finally {
           build(frame, selected);
         }
@@ -261,8 +261,10 @@
         if (publish) return;
         syncHistory();
         if (result === "cancelled") $("Draft").textContent = "已取消保存";
-        else if (result && !editor.hasUnsavedChanges())
-          $("Draft").textContent = result === "written" ? "已写入 HTML" : "已请求下载，请放回原目录";
+        else if (result === "failed") $("Draft").textContent = "保存失败，修改已保留";
+        else if (result === "downloaded") $("Draft").textContent = "已请求下载副本，未写回原稿";
+        else if (result === "copy") $("Draft").textContent = "已另存副本，未写回原稿";
+        else if (result === "written" && !editor.hasUnsavedChanges()) $("Draft").textContent = "已写入 HTML";
       } catch (e) {
         $("Draft").textContent = "保存失败";
         status(e.message);
@@ -1500,7 +1502,7 @@
           if (gallery.open || e.repeat) return;
           if (key === "s") {
             if (typing && !draft) input.blur();
-            save();
+            save(false, e.shiftKey);
           } else moveHistory(key === "y" || e.shiftKey ? "Redo" : "Undo");
           return;
         }
