@@ -5,11 +5,11 @@ Supports both Codex background execution and host-direct session pipelines
 import argparse
 import json
 import shutil
-import subprocess
+import workbench_client
 import sys
 import time
 from pathlib import Path
-from urllib.error import HTTPError, URLError
+from urllib.error import HTTPError
 from urllib.request import Request, urlopen
 
 IMAGE_SUFFIXES = {'.png', '.jpg', '.jpeg', '.webp'}
@@ -80,73 +80,12 @@ def _check_version_drift(meta, live_version):
 
 def ensure_server(reclaim=False):
     meta = _load_workbench_meta()
-    expected_root, url = meta['root'], meta['url']
-    if not (expected_root / 'app.py').is_file():
-        raise RuntimeError(f'工作台主目录不存在或缺少 app.py：{expected_root}')
-
-    def probe():
-        try:
-            ver = _http(url, '/api/version', timeout=3)
-            live_root = ver.get('root')
-            if not live_root:
-                st = _http(url, '/api/state', timeout=5)
-                live_root = st.get('root')
-            return ver, (Path(live_root).resolve() if live_root else None)
-        except (URLError, OSError, RuntimeError, ValueError):
-            return None, None
-
-    ver, live_root = probe()
-    if ver is not None:
-        if live_root == expected_root:
-            mismatch = _check_version_drift(meta, ver.get('version'))
-            return {
-                'status': 'online',
-                'root': str(expected_root),
-                'url': url,
-                'version': ver.get('version'),
-                'edition': meta.get('edition'),
-                'installed_version': meta.get('version'),
-                'version_mismatch': mismatch,
-            }
-        if not reclaim:
-            raise RuntimeError(
-                f'端口冲突：当前 {url} 运行的是另一目录 ({live_root})，而非主工作台 ({expected_root})。'
-                f'可传 --reclaim 切回主工作台。'
-            )
-        port = url.split(':')[-1].rstrip('/')
-        ps = (
-            f"$conns = Get-NetTCPConnection -LocalPort {int(port)} -State Listen -ErrorAction SilentlyContinue; "
-            "foreach ($c in $conns) { Stop-Process -Id $c.OwningProcess -Force -ErrorAction SilentlyContinue }"
-        )
-        subprocess.run(['powershell.exe', '-NoProfile', '-NonInteractive', '-Command', ps], capture_output=True, timeout=15)
-        time.sleep(0.8)
-
-    subprocess.run([sys.executable, '-X', 'utf8', str(expected_root / 'scripts/check_environment.py')], cwd=expected_root, check=True)
-    log_out = open(expected_root / 'server.log', 'ab')
-    log_err = open(expected_root / 'server-error.log', 'ab')
-    subprocess.Popen(
-        [sys.executable, '-X', 'utf8', str(expected_root / 'app.py')],
-        cwd=expected_root,
-        creationflags=getattr(subprocess, 'CREATE_NO_WINDOW', 0),
-        stdin=subprocess.DEVNULL,
-        stdout=log_out,
-        stderr=log_err,
-    )
-    for _ in range(30):
-        ver, live_root = probe()
-        if ver is not None and live_root == expected_root:
-            mismatch = _check_version_drift(meta, ver.get('version'))
-            return {
-                'status': 'started',
-                'root': str(expected_root),
-                'url': url,
-                'version': ver.get('version'),
-                'edition': meta.get('edition'),
-                'installed_version': meta.get('version'),
-                'version_mismatch': mismatch,
-            }
-        time.sleep(0.5)
-    raise RuntimeError('主工作台启动超时，请检查 server-error.log')
+    if reclaim:
+        print('[提示] --reclaim 已停用，不会结束其他工作台。', file=sys.stderr)
+    status = workbench_client.ensure(meta['root'], meta['url'],
+                                     lambda url: _http(url, '/api/version', timeout=3))
+    return dict(status, edition=meta.get('edition'), installed_version=meta.get('version'),
+                version_mismatch=_check_version_drift(meta, status['version']))
 
 
 def _wait_project(url, pid, target_terminal=True, poll_sec=4, timeout_sec=2400):
@@ -203,7 +142,7 @@ def _resolve_cover_id(cur, cover_arg):
 
 def build_parser():
     parser = argparse.ArgumentParser(description='PPT Art Director 聊天端遥控器（支持 Codex 后台与宿主直驱）')
-    parser.add_argument('--reclaim', action='store_true', help='若端口被旧目录实例占用则自动切回主工作台')
+    parser.add_argument('--reclaim', action='store_true', help='保留旧参数，冲突时不再终止其他进程')
     sub = parser.add_subparsers(dest='cmd', required=True)
 
     sub.add_parser('ensure', help='确保主工作台服务在线并校验目录与版本')
@@ -332,7 +271,7 @@ def main(argv=None):
     parser = build_parser()
     args = parser.parse_args(argv)
     meta = _load_workbench_meta()
-    srv = ensure_server(reclaim=args.reclaim or True)
+    srv = ensure_server(reclaim=args.reclaim)
     root = Path(srv['root'])
     url = srv['url']
 

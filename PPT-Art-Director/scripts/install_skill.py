@@ -446,9 +446,9 @@ def doctor_target(target, destination=None, repo_root=ROOT, home=None, skip_env=
             info['environment_check_exit'] = proc.returncode
             if proc.returncode != 0:
                 output_text = (proc.stdout + '\n' + proc.stderr).strip()
-                # Port already in use means workbench is already running — treat as warning, not failure
+                # An occupied port is not proof of ownership.
                 if '服务端口无效或已占用' in output_text and output_text.count(' - ') == 1:
-                    warnings.append('工作台 8765 端口已在运行中（正常在线）')
+                    warnings.append('工作台端口无效或已占用，请用 pad_cli.py ensure 核对实例归属')
                 else:
                     issues.append('环境自检未通过：' + output_text)
 

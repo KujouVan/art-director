@@ -8,6 +8,9 @@ library/
 .venv/
 .trash/
 .server.pid
+.server.json
+.server.lock
+.server-*.tmp
 legacy-skill-backup/
 test-artifacts/
 /studio-projects/

@@ -1016,7 +1016,8 @@ class Handler(BaseHTTPRequestHandler):
                 return art_studio.get(self, path)
             if path == '/api/version':
                 found = resolve_ppt_master()
-                self.send({'version':VERSION,'root':str(DATA),'ppt_master':str(found) if found else None,
+                self.send({'version':VERSION,'root':str(DATA),'code_root':str(ROOT),
+                           'instance':getattr(self.server, 'instance_id', None),'ppt_master':str(found) if found else None,
                            'codex_available':bool(executor.capability()['available']),'max_upload_bytes':MAX_UPLOAD_BYTES,'max_unpacked_bytes':MAX_UNPACKED_BYTES}); return
             if path.startswith('/api/motion/project/'):
                 pid=ident(path.rsplit('/',1)[-1])
@@ -1314,11 +1315,24 @@ class Handler(BaseHTTPRequestHandler):
             return job
         raise ValueError('不支持的操作')
 
+def serve():
+    from scripts.workbench_instance import advertise, exclusive
+    port = int(os.environ.get('PAD_PORT', '8765'))
+    # Recovery writes project state. Never run it until we own BOTH resources.
+    with exclusive(DATA), ThreadingHTTPServer(('127.0.0.1', port), Handler, bind_and_activate=False) as server:
+        if os.name == 'nt':
+            # Windows SO_REUSEADDR can bind over an unrelated listener.
+            import socket
+            server.allow_reuse_address = False
+            server.socket.setsockopt(socket.SOL_SOCKET, socket.SO_EXCLUSIVEADDRUSE, 1)
+        server.server_bind()
+        server.server_activate()
+        initialize()
+        with advertise(DATA, server):
+            print(f'PPT Art Director: http://127.0.0.1:{server.server_port}', flush=True)
+            server.serve_forever()
+
+
 if __name__ == '__main__':
     sys.modules.setdefault('app', sys.modules[__name__])
-    initialize()
-    port = int(os.environ.get('PAD_PORT','8765'))
-    server = ThreadingHTTPServer(('127.0.0.1',port),Handler)
-    (ROOT / '.server.pid').write_text(str(os.getpid()),encoding='utf-8')
-    print(f'PPT Art Director: http://127.0.0.1:{port}',flush=True)
-    server.serve_forever()
+    serve()

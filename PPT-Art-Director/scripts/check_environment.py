@@ -5,7 +5,7 @@ sys.path.insert(0,str(Path(__file__).resolve().parents[1]))
 from version import VERSION
 
 def check():
-    root=Path(__file__).resolve().parents[1];errors=[]
+    root=Path(__file__).resolve().parents[1];errors=[];warnings=[]
     if sys.version_info<(3,10):errors.append('需要 Python 3.10 或更新版本')
     missing=[name for name,module in [('Pillow','PIL'),('PyYAML','yaml'),('python-pptx','pptx'),('fonttools','fontTools')] if importlib.util.find_spec(module) is None]
     if missing:errors.append('缺少依赖：'+', '.join(missing)+'。请运行 python -m pip install -r requirements.txt')
@@ -22,13 +22,13 @@ def check():
         import winreg
         try:
             with winreg.OpenKey(winreg.HKEY_CLASSES_ROOT,r'PowerPoint.Application\CLSID'):pass
-        except OSError:errors.append('未找到 PowerPoint 桌面版注册信息，导入和导出无法运行')
-    else:errors.append('当前工作台渲染需要 Windows PowerPoint 桌面版')
+        except OSError:warnings.append('未找到 PowerPoint，原生 PPTX 渲染不可用，仍可制作 HTML')
+    else:warnings.append('原生 PPTX 渲染需要 Windows PowerPoint，仍可制作 HTML')
     try:
         port=int(os.environ.get('PAD_PORT','8765'))
         with socket.socket() as sock:sock.bind(('127.0.0.1',port))
     except (OSError,ValueError,OverflowError):errors.append('服务端口无效或已占用；若工作台已启动，请直接打开现有网页')
-    return {'version':VERSION,'errors':errors,'ready':not errors,'ppt_master':str(found) if found else None}
+    return {'version':VERSION,'errors':errors,'warnings':warnings,'ready':not errors,'ppt_master':str(found) if found else None}
 if __name__=='__main__':
     parser=argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--json',action='store_true',help='输出机器可读的 JSON')
@@ -38,6 +38,7 @@ if __name__=='__main__':
         print(json.dumps(result))
     else:
         print('PPT Art Director '+result['version'])
+        for warning in result['warnings']:print('提示 · '+warning)
         for error in result['errors']:print(' - '+error)
         if result['ready']:print('启动检查通过（不代表模型生成能力已验证）')
     sys.exit(0 if result['ready'] else 1)
