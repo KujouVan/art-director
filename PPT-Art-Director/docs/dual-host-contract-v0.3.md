@@ -6,7 +6,7 @@
 
 1. **共享本地底座（唯一存储于工作台根目录，例如 `D:\PPT-Art-Director`）**
    - 图库（`library/mrfz`、`library/endfield`、`library/style-packs`）、字体库（`library/fonts`）、风格（`styles/`）、项目档案（`projects/`）、本地服务与工具（`app.py`、`scripts/`、`web/`）只保留一份。
-   - 不硬编码盘符和用户名；`ppt-master`、ComfyUI workspace 均支持多路径自动探测与环境变量覆盖。
+   - 不硬编码盘符和用户名；`ppt-master` 支持多路径自动探测与环境变量覆盖。
 2. **双宿主独立装配壳（互不污染对方指令与工具名）**
    - 共享脚本与共享纯美术规范保留在 `skills/ppt-art-director/{scripts,references}`（保持 `app.SKILL` 兼容）。
    - **Codex 版源目录**：`editions/codex/`（含 `SKILL.md`、`agents/openai.yaml`、`references/integration.md`），装配安装至 `~/.codex/skills/ppt-art-director/`，走 Codex 内置 `image_gen`（`imagegen` Skill）与可选 `executor.py`（`codex.exe`）。
@@ -103,8 +103,9 @@
 ### 3.4 `scripts/register_asset.py` 白名单扩展
 - `execution_environment` 白名单扩展为：`('codex_session', 'codex_cli', 'chatgpt_frontend', 'antigravity_session', 'gemini_session')`。
 
-### 3.5 `config/motion/motion.json` 与 `motion_health.py` / `motion.py`
-- 不再硬假设 `workspace` 必须位于 `~/.codex/skills/comfyui-manager/workspace`：支持 `PAD_COMFYUI_WORKSPACE` 环境变量优先覆盖，配置为空时按常见路径自动探测，保持本机现有配置兼容。
+### 3.5 逐页方案
+
+两边使用相同的静态和原生动画策略。工作台负责逐页方案的保存与导出，方案要尊重用户已经指定的页面方式。
 
 ### 3.6 `web/` 界面去单边化
 - `web/app.js` / `web/index.html`：
@@ -143,5 +144,5 @@
 ## 5. 严格文件所有权边界（避免双 Agent 并行踩踏）
 
 - **Antigravity 独占修改**：`docs/dual-host-contract-v0.3.md`、`version.py`、`skills/ppt-art-director/references/image-production.md`、`skills/ppt-art-director/scripts/open_workbench.py`、`skills/ppt-art-director/scripts/pad_cli.py`、`editions/antigravity/**`、`scripts/install_skill.py`、`tests/test_dual_host_plugins.py`。
-- **Codex 独占修改**：`app.py`、`scripts/accept_output.py`、`scripts/register_asset.py`、`scripts/check_environment.py`、`config/motion/motion.json`（及 `motion_health.py`/`motion.py` 若涉及路径解耦）、`web/**`、`editions/codex/**`、`skills/ppt-art-director/SKILL.md`、`skills/ppt-art-director/references/integration.md`、`tests/test_font_library.py`、`tests/test_asset_registry.py`、`tests/test_workspace.py`。
+- **Codex 独占修改**：`app.py`、`scripts/accept_output.py`、`scripts/register_asset.py`、`scripts/check_environment.py`、`motion.py`、`web/**`、`editions/codex/**`、`skills/ppt-art-director/SKILL.md`、`skills/ppt-art-director/references/integration.md`、`tests/test_font_library.py`、`tests/test_asset_registry.py`、`tests/test_workspace.py`。
 - **联调后收口更新**：`README.md`、`TEST-REPORT.md`、`docs/acceptance-boundaries.md`（等双宿主全量单测与端到端跑通后统一更新）。

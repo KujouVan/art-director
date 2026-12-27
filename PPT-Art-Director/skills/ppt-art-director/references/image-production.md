@@ -1,6 +1,6 @@
 # 封面、三背景与独立素材
 
-本文件只负责美术意图与交接；实际调用遵循当前宿主版 references/integration.md 与 PPT Master 当前图片接口（host-native 原生生图）。主流程使用宿主内置 Image 能力，不把 Anima tag、ComfyUI 视频参数或 API 凭据要求引入普通平面生图。
+本文件只负责美术意图与交接；实际调用遵循当前宿主版 references/integration.md 与 PPT Master 当前图片接口（host-native 原生生图）。主流程使用宿主内置 Image 能力，普通平面生图无需额外模型配置或 API 凭据。
 
 ## 封面方案
 

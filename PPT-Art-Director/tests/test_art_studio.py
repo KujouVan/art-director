@@ -120,7 +120,7 @@ class StudioTests(unittest.TestCase):
             self.assertEqual(app.Handler.action(None, "/api/project", raw)["id"], "classic")
             with self.assertRaises(ValueError):
                 app.Handler.action(None, "/api/project", {**raw, "output_format": "html"})
-            upload.assert_called_once_with("a.pptx", b"abc", "s", "native", False)
+            upload.assert_called_once_with("a.pptx", b"abc", "s", "native")
 
     def test_draft_round_trip_and_idempotent_import(self):
         folder, rec = self.make(source=None)

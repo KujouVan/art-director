@@ -26,7 +26,7 @@ import importlib.util
 from PIL import Image
 import executor
 from worker_tree import WorkerTree
-from scripts import quality_rounds
+from scripts import quality_rounds, project_previews
 from scripts.studio_draft import THEMES, html_draft, pptx_draft, sections
 from version import MAX_UPLOAD_BYTES, MAX_UNPACKED_BYTES
 
@@ -184,7 +184,12 @@ def listing():
                 rows.append(row)
             except (ValueError, KeyError, OSError):
                 continue
-    rows.extend(r for _, _, r in existing())
+    for item in rows:
+        if item["status"] == "ready" and item["output_format"] == "html":
+            item["poster"] = project_previews.describe(item["id"], storage() / item["id"] / "published")
+    for ident, folder, row in existing():
+        row["poster"] = project_previews.describe(ident, folder)
+        rows.append(row)
     return sorted(rows, key=lambda x: x["updated_at"], reverse=True)
 
 
@@ -399,6 +404,8 @@ def get(handler, path):
             dict(items=listing(), styles=library(), available=(DECK / "scripts/verify_deck.py").is_file())
         )
     _, _, _, kind, key, *parts = path.split("/")
+    if kind == "poster" and len(parts) == 1:
+        return send_bytes(handler, project_previews.image(key, parts[0]), "image/webp")
     if kind in ("mh-cover", "mh-video") and not parts:
         return hub_asset(handler, key, kind == "mh-video")
     if kind == "play":
@@ -974,6 +981,11 @@ def post(path, b):
     if path.startswith("/api/studio/atlas/"):
         import motion_atlas
         return motion_atlas.post(path.removeprefix("/api/studio/atlas/"), b)
+    if path == "/api/studio/render-poster":
+        key = b.get("id")
+        if not isinstance(key, str):
+            raise ValueError("缺少项目编号")
+        return project_previews.capture(key, deck_dir(key), DECK)
     if path == "/api/studio/new":
         return create(b)
     folder = job(b.get("id"))

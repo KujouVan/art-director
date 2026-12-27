@@ -10,80 +10,105 @@
     <link rel="stylesheet" href="/slide-editor.css" />
     <link rel="stylesheet" href="/studio.css" />
     <link rel="stylesheet" href="/atlas.css" />
+    <link rel="stylesheet" href="/portfolio.css" />
+    <link rel="stylesheet" href="/art-library.css" />
+    <script src="/home-start.js"></script>
   </head>
   <body>
     <header>
       <a class="brand" href="/"
-        ><strong>Art Director</strong><span>美术工作台</span></a
+        ><svg viewBox="0 0 40 36" aria-hidden="true"><path fill="#f7f7fa" d="M0 33 18 2h8L8 33Zm14 0 9-16 9 16Z"/><path fill="#737aff" d="M27 6 40 33h-6l-10-21Z"/></svg><strong>Art Director</strong><span>美术工作台</span></a
       >
       <nav>
         <button id="library-tab" class="active">风格图集</button
         ><button id="atlas-tab">动效图集</button><button id="project-tab">我的项目</button>
       </nav>
-      <button class="primary" id="studio-launch">＋ 新建项目</button>
+      <button id="host-status" popovertarget="executor" aria-label="查看创作环境状态">本地</button>
+      <button class="primary" id="studio-launch"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M3 10h14M10 3v14"/></svg>新建项目</button>
     </header>
-    <div id="executor" class="notice" role="status"></div>
+    <div id="executor" class="notice" role="status" popover></div>
+    <div id="ad-root"></div>
     <main>
-      <aside>
+      <aside id="art-rail">
         <div class="aside-title">
-          视觉方向<button id="new-style" title="新建风格（支持直接导图）" aria-label="新建风格">＋ 新建</button>
+          <h1>风格图集</h1>
+          <button id="new-style" title="新建风格" aria-label="新建风格">＋ 新建</button>
         </div>
-        <div id="styles"></div>
-        <div class="inbox">
-          <b>还没整理好？</b>
-          <p>图片可以先放进待整理目录，再导入到当前风格。原文件会保留。</p>
-          <button id="import-inbox">导入待整理图片</button
-          ><button id="copy-inbox">复制目录位置</button>
-        </div>
+        <div id="styles" aria-label="视觉方向"></div>
+        <details class="inbox">
+          <summary>待整理图片</summary>
+          <p>先将图片放入待整理目录，再导入自己的风格。原文件会保留。</p>
+          <button id="copy-inbox">复制目录位置</button>
+          <button id="import-inbox">导入待整理图片</button>
+        </details>
       </aside>
-      <section id="library-panel">
-        <div class="heading">
-          <div>
-            <h1>风格图集</h1>
+      <section id="library-panel" aria-labelledby="style-name">
+        <div class="lookbook">
+          <div class="look-text">
+            <span id="readonly-notice" hidden title="精选风格只读，可以用来创作。要导入或标注自己的图片，请新建风格。">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="10" width="14" height="11" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3m-4 4v3"/></svg>精选风格 · 只读
+            </span>
             <h2 id="style-name"></h2>
             <p id="style-description"></p>
+            <div class="look-actions">
+              <button id="use-style" class="primary">用此风格新建<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12h16m-7-7 7 7-7 7"/></svg></button>
+              <button id="rules-button">设计规则</button>
+            </div>
           </div>
-          <div class="hero-actions">
-            <button class="primary" id="upload-ref">＋ 添加参考图</button
-            ><button id="rules-button">设计规则</button>
+          <div id="look-prints" aria-hidden="true"></div>
+        </div>
+        <div class="look-tools">
+          <div id="look-filters" role="group" aria-label="按页型筛选">
+            <button id="all-refs" aria-pressed="true">全部</button>
+            <div id="look-types"></div>
+          </div>
+          <form class="look-search" role="search">
+            <input id="search" autocomplete="off" type="search" placeholder="搜索标注、构图或特征" aria-label="检索参考图" />
+            <button id="search-button" type="submit" title="检索" aria-label="检索参考图"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10" cy="10" r="6.7"/><path d="m15 15 6 6"/></svg></button>
+          </form>
+          <div id="look-edit" hidden>
+            <button id="upload-ref" class="primary">＋ 添加参考图</button>
+            <button id="look-more" popovertarget="look-organize" aria-label="导入与整理" title="导入与整理">•••</button>
+            <div id="look-organize" class="folio-menu" popover>
+              <button id="upload-asset">添加可用素材</button>
+              <button id="import-folder">导入本机文件夹</button>
+              <button id="auto-tags">AI 看图标注</button>
+              <button id="synthesize-style">AI 提炼规则</button>
+            </div>
           </div>
         </div>
-        <div class="toolbar">
-          <input
-            id="search"
-            placeholder="按标注检索，如：cover、留白、非对称"
-            aria-label="检索参考图"
-          /><button id="search-button">检索</button
-          ><button id="all-refs">全部</button
-          ><button id="auto-tags">AI 看图标注</button
-          ><button id="upload-asset">添加可用素材</button>
-          <button id="import-folder">导入本机文件夹</button>
-          <button id="synthesize-style">AI 提炼规则</button>
-        </div>
-        <p id="readonly-notice" class="notice" hidden>精选风格包为只读图集。可在聊天中要求调整图片或标注。如需添加自定义参考图，请点击左侧「＋ 新建」创建自己的风格。</p>
-        <div class="stats" id="stats"></div>
+        <div class="stats" id="stats" role="status"></div>
         <div class="gallery" id="gallery"></div>
-        <p class="footnote">
-          图集帮助理解构图与设计语言。未标注图片仍可浏览和选用；尺寸信息不等于
-          AI 视觉标注。
-        </p>
+        <p class="footnote">参考图用于理解构图和设计语言。未标注的图片也可浏览与选用。</p>
       </section>
       <section id="project-panel" hidden>
-        <div class="heading">
-          <div>
-            <p class="eyebrow">POWERPOINT　/　HTML</p>
-            <h1>我的项目</h1>
-            <p>从主题或原稿开始，选好交付格式，再设计画面与动效。</p>
+        <div class="folio-banner">
+          <h1>我的项目</h1>
+          <button id="upload-ppt" title="导入已有 PPTX 进行重设计"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 14v6h16v-6M12 15V3m-6 6 6-6 6 6"/></svg>导入 PPTX</button>
+        </div>
+        <div class="folio-tools">
+          <div id="studio-filter" role="group" aria-label="按生成格式筛选">
+            <button data-format="all" aria-pressed="true">全部<span></span></button>
+            <button data-format="pptx" aria-pressed="false">PPTX<span></span></button>
+            <button data-format="html" aria-pressed="false">HTML<span></span></button>
           </div>
-          <button id="upload-ppt" title="沿用 PowerPoint 导入与重设计流程">直接导入 PPTX 重设计</button>
+          <label class="folio-search">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10" cy="10" r="6.7"/><path d="m15 15 6 6"/></svg>
+            <input id="folio-query" type="search" aria-label="搜索项目" placeholder="搜索项目" autocomplete="off" />
+          </label>
+          <label class="folio-sort">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 4v16m-4-4 4 4 4-4M12 5h9m-9 5h6m-6 5h3"/></svg>
+            <select id="folio-order" aria-label="项目排序">
+              <option value="latest">最近更新</option><option value="oldest">最早更新</option><option value="name">项目名称</option>
+            </select>
+          </label>
+          <div class="folio-views" role="group" aria-label="切换视图">
+            <button type="button" data-layout="grid" title="网格视图" aria-label="网格视图" aria-pressed="true"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 3h7v7H3zm11 0h7v7h-7zM3 14h7v7H3zm11 0h7v7h-7z"/></svg></button>
+            <button type="button" data-layout="list" title="列表视图" aria-label="列表视图" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 5h2m4 0h12M3 12h2m4 0h12M3 19h2m4 0h12"/></svg></button>
+          </div>
         </div>
-        <div id="studio-filter" role="group" aria-label="按生成格式筛选">
-          <button data-format="all" aria-pressed="true">全部</button>
-          <button data-format="pptx" aria-pressed="false">PPTX</button>
-          <button data-format="html" aria-pressed="false">HTML</button>
-          <span id="studio-info" role="status"></span>
-        </div>
-        <div id="projects"></div>
+        <div id="studio-info" role="status"></div>
+        <div id="projects" data-layout="grid"></div>
       </section>
       <section id="atlas-panel" hidden>
         <div class="atlas-top">
@@ -94,7 +119,7 @@
             <button data-view="online" aria-pressed="false">在线灵感<span> · MotionHarness</span></button>
             <button data-view="studies" aria-pressed="false">学习记录</button>
           </div>
-          <a id="atlas-demo" href="/api/studio/atlas/sonar" target="_blank" rel="noopener">看《深海声呐》放映 ↗</a>
+          <a id="atlas-demo" href="/api/studio/atlas/demo" target="_blank" rel="noopener">看《候潮》组合放映 ↗</a>
         </div>
         <div id="atlas-gallery" class="atlas-page">
           <iframe title="本地动效组件预览与调参" id="atlas-frame"></iframe>
@@ -133,20 +158,20 @@
     <dialog id="studio-create" aria-labelledby="studio-title">
       <form id="studio-form">
         <div class="studio-bar">
-          <h2 id="studio-title">新建项目</h2><button type="button" id="studio-close" aria-label="关闭">×</button>
+          <h2 id="studio-title">新建项目</h2><span id="studio-choice-name" hidden></span><button type="button" id="studio-close" aria-label="关闭">×</button>
         </div>
         <div class="studio-body">
           <fieldset class="output-targets">
-            <legend>要生成什么格式？</legend>
+            <legend>选择生成格式</legend>
             <label>
               <input type="radio" name="output" value="pptx" required />
-              <span class="target-visual ppt-drawing" aria-hidden="true"><i></i></span>
-              <span><strong>PowerPoint <em>.pptx</em></strong><small>可编辑幻灯片 · 原生动画</small></span>
+              <span class="target-visual ppt-drawing" aria-hidden="true"></span>
+              <span><strong>PowerPoint</strong><small>可编辑幻灯片 · 原生动画</small></span>
             </label>
             <label>
               <input type="radio" name="output" value="html" />
-              <span class="target-visual web-drawing" aria-hidden="true"><i></i></span>
-              <span><strong>HTML <em>.zip</em></strong><small>离线网页 · 浏览器放映与编辑</small></span>
+              <span class="target-visual web-drawing" aria-hidden="true"></span>
+              <span><strong>HTML</strong><small>动态演示 · 浏览器放映与编辑</small></span>
             </label>
           </fieldset>
           <div id="studio-unavailable" hidden>未找到 Deck Art Director，HTML 暂不可用。PPTX 可正常创建。</div>
@@ -181,37 +206,54 @@
               </div>
               <p id="studio-route"></p>
             </div>
-            <div class="studio-col">
+            <div class="studio-col" id="studio-visual">
               <div id="style-options">
-                <label>美术风格<select name="style"></select></label>
-                <div class="studio-refs"></div>
-              </div>
-              <div id="motion-options">
-                <label>动效参考<select name="motionMode">
-                  <option value="auto">AI 匹配本地收藏</option>
-                  <option value="pick">选择本地收藏</option>
-                  <option value="free">自由创作</option>
-                </select></label>
-                <div id="local-motion-picks" hidden></div>
+                <div class="studio-input-heading">
+                  <strong id="style-label">美术风格</strong>
+                  <button type="button" class="studio-text" id="browse-styles" aria-haspopup="dialog">全部风格</button>
+                </div>
+                <select name="style" aria-label="美术风格" hidden></select>
+                <div class="studio-refs" role="group" aria-labelledby="style-label"></div>
+                <p id="style-direction" hidden></p>
               </div>
               <label id="theme-choice">快速排版配色<select name="theme">
                 <option value="atlas">图册蓝 · 浅色</option><option value="field-notes">松针绿 · 纸白</option><option value="night">夜航 · 深色</option>
               </select></label>
               <div id="web-options">
-                <label>字体<input name="font" list="studio-fonts" value="Noto Sans SC" maxlength="100" /><datalist id="studio-fonts"></datalist></label>
-                <div class="studio-pair">
-                  <label>动效强度<select name="intensity"><option value="restrained">克制</option><option value="standard" selected>标准</option><option value="cinematic">强表现</option><option value="static">静态</option></select></label>
-                  <label>翻页转场<select name="transition"><option value="auto">AI 按页选择</option><option value="crossfade">交叉淡化</option><option value="none">直接切换</option><option value="shutter">斜切光闸</option></select></label>
+                <div class="studio-input-heading"><strong id="strength-label">动效强度</strong>
+                  <button class="studio-text" id="motion-demo" type="button" title="播放所选强度的节奏示意">▷ 试播</button>
                 </div>
-                <div class="studio-pair" id="motion-design">
-                  <label id="expression-choice">表现方式<select name="expression">
-                    <option value="auto">AI 按页选择</option><option value="illustration">动态插画</option>
-                    <option value="layers">分层动画</option><option value="graphics">动态图形 MG</option>
-                    <option value="realtime">实时场景</option>
-                  </select></label>
-                  <label>播放方式<select name="playback"><option value="manual">点击演示</option><option value="auto">自动连播</option></select></label>
-                </div>
-                <label class="studio-check" id="step-choice"><input type="checkbox" name="steps" checked/>点击逐步揭示正文</label>
+                <select name="intensity" aria-label="动效强度" hidden>
+                  <option value="static">静态</option><option value="restrained">克制</option>
+                  <option value="standard" selected>标准</option><option value="cinematic">强表现</option>
+                </select>
+                <div id="strength-options" role="group" aria-labelledby="strength-label"></div>
+                <details id="studio-advanced">
+                  <summary>高级设置<span id="advanced-summary"></span></summary>
+                  <div class="advanced-fields">
+                    <div class="studio-pair">
+                      <label>字体<input name="font" list="studio-fonts" value="Noto Sans SC" maxlength="100" /><datalist id="studio-fonts"></datalist></label>
+                      <label id="transition-choice">翻页转场<select name="transition"><option value="auto">AI 按页选择</option><option value="crossfade">交叉淡化</option><option value="none">直接切换</option><option value="shutter">斜切光闸</option></select></label>
+                    </div>
+                    <div class="studio-pair" id="motion-design">
+                      <label id="expression-choice">表现方式<select name="expression">
+                        <option value="auto">AI 按页选择</option><option value="illustration">动态插画</option>
+                        <option value="layers">分层动画</option><option value="graphics">动态图形 MG</option>
+                        <option value="realtime">实时场景</option>
+                      </select></label>
+                      <label>播放方式<select name="playback"><option value="manual">点击演示</option><option value="auto">自动连播</option></select></label>
+                    </div>
+                    <label class="studio-check" id="step-choice"><input type="checkbox" name="steps" checked/>点击逐步揭示正文</label>
+                    <div id="motion-options">
+                      <label>动效参考<select name="motionMode">
+                        <option value="auto">AI 匹配本地收藏</option>
+                        <option value="pick">选择本地收藏</option>
+                        <option value="free">自由创作</option>
+                      </select></label>
+                      <div id="local-motion-picks" hidden aria-label="选择 1 至 3 个本地收藏"></div>
+                    </div>
+                  </div>
+                </details>
               </div>
               <label id="reference-choice">补充视觉参考（可选）<input type="file" name="reference" accept=".jpg,.jpeg,.png,.gif,.webp,.mp4,.mov,.webm"/></label>
               <p id="studio-next"></p>
@@ -225,7 +267,14 @@
         </div>
       </form>
     </dialog>
-    <dialog id="editor">
+    <dialog id="studio-chooser" aria-labelledby="chooser-title">
+      <form method="dialog" class="studio-bar">
+        <h2 id="chooser-title">选择美术风格</h2>
+        <button type="submit" aria-label="关闭风格选择">×</button>
+      </form>
+      <div id="chooser-grid"></div>
+    </dialog>
+    <dialog id="editor" aria-labelledby="editor-title">
       <div class="dialog-heading">
         <h2 id="editor-title"></h2>
         <form method="dialog">
@@ -242,11 +291,13 @@
       accept="image/png,image/jpeg,image/webp"
     /><input type="file" id="ppt-picker" hidden accept=".pptx" />
     <div id="toast" role="status"></div>
+    <script src="/art-library.js"></script>
     <script src="/app.js"></script>
     <script src="/motion.js"></script>
     <script src="/design.js"></script>
     <script src="/slide-editor.js"></script>
     <script src="/motion-refs.js"></script>
+    <script src="/portfolio.js"></script>
     <script src="/studio.js"></script>
   </body>
 </html>

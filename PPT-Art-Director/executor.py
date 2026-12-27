@@ -239,7 +239,8 @@ def _start(pid):
         'additionalProperties': False,
     }
     app.write_json(job / 'result-schema.json', schema)
-    prompt = (job / 'task.md').read_text(encoding='utf-8') + (
+    brief = (job / 'task.md').read_text(encoding='utf-8')
+    prompt = app.motion.execution_brief(pid, request, brief) + (
         '\n现在实际执行任务，不要停留在建议。当前工作目录是项目目录。输出符合给定 schema 的结果。'
         'cover 的 file 是相对于 covers/ 的真实图片文件名；deck/revision 的 output 是相对于 output/ 的真实 PPTX 文件名。'
         '重要环境说明：当前运行在无头 Windows 沙箱中，沙箱内无法启动 PowerPoint COM（会报 0x80070520）。'
@@ -251,7 +252,7 @@ def _start(pid):
         '缺失生图等核心工具时返回 blocked 和具体原因，不用占位图或无图模板冒充。不要启动其他代理，不要修改原稿，不要替用户选封面。'
     )
     if request['stage'] == 'motion':
-        prompt += '\n本次 output 特指项目根目录下的 motion/proposal.json，不是 PPTX，完成后返回 status="complete"。不得直接执行视频生成或替用户接受方案。'
+        prompt += '\n本次 output 特指项目根目录下的 motion/proposal.json，不是 PPTX，完成后返回 status="complete"。不得替用户确认方案。'
     log_path = job / ('execution-' + str(time.time_ns()) + '.log')
     proc = _spawn_codex(pid, executable, folder, job / 'result-schema.json', job / 'result.json', log_path)
     request['execution_log'] = log_path.name
@@ -724,7 +725,7 @@ def finish(pid, proc, prompt, job, request, executable=None, log_path=None):
                         plan = motion.plan(pid)
                         plan.update(accepted=True, acceptance_source=request.get('motion_authorization'))
                         motion.save_plan(pid, plan)
-                        motion.execute_plan(pid, only_page=request.get('motion_page'), force=request.get('motion_page') is not None)
+                        motion.execute_plan(pid)
                 request.update(status='complete', finished_at=time.time())
                 app.write_json(job / 'request.json', request)
     except Exception as e:

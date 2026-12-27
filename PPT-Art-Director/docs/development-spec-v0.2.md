@@ -908,30 +908,7 @@ projects/
 
 用户环境为 Windows，安装 Microsoft PowerPoint 桌面版。
 
-已知存在以下工具：
-
-### ComfyUI
-
-通过 Codex Skill 与 CLI 使用，不是 MCP。
-
-```text
-%USERPROFILE%\.codex\skills\comfyui-manager
-%USERPROFILE%\.codex\skills\comfyui-animatool
-
-D:\python\Scripts\comfyui-skill.exe
-```
-
-### Photoshop MCP
-
-```text
-D:\GPT\插件\photoshop-mcp
-```
-
-### Blender MCP
-
-```text
-D:\GPT\插件\blender-mcp
-```
+Photoshop MCP 和 Blender MCP 均可选。使用前请在当前宿主里核对工具是否可用，具体路径以本机配置为准。
 
 ### Codex MCP 配置
 
@@ -946,10 +923,7 @@ D:\GPT\插件\blender-mcp
 - 优先使用已有图片和本地素材。
 - 需要新素材时调用合适的图像生成能力。
 - 需要复杂处理时可以调用 Photoshop。
-- ComfyUI 作为可选图片/视频生成通道。
 - Blender 不作为普通 PPT 平面设计的必需依赖。
-
-视频功能暂不作为本阶段重点。
 
 不要要求所有页面必须调用外部生成工具。
 
@@ -1180,12 +1154,6 @@ D:\GPT\插件\blender-mcp
 ### 3. 优秀 PPT 反向学习
 
 分析已经完成的高质量 PPT，将优秀布局、素材组合及设计规则加入经验库。
-
-### 4. 视频能力
-
-后续可调用 ComfyUI 动画工作流，为 PPT 制作全页或局部动态素材。
-
-静态平面设计优先，视频不是当前重点。
 
 ---
 

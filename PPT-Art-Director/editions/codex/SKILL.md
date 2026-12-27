@@ -31,7 +31,7 @@ for ($n = $start; $n -le $end; $n++) { '{0}/{1}  {2}' -f $n, $lines.Length, $lin
 
 ### 先接入唯一主工作台（支持网页操作与任意聊天直接遥控）
 
-本机唯一整合后的工作台与资源大本营固定位于 `workbench.json` 登记的目录（含风格图集 `library/mrfz` 与 `library/endfield`、字体库 `library/fonts` 和动态配置 `config/motion`）。**严禁在任何临时聊天目录克隆或复制工作台仓库！** 无论当前会话处于哪个工作区沙箱，一律通过本 Skill 自带的 `scripts/pad_cli.py`（通过登记的 url 访问本地 HTTP API）遥控宿主机工作台：
+本机唯一整合后的工作台与资源大本营固定位于 `workbench.json` 登记的目录（含风格图集 `library/mrfz` 与 `library/endfield` 和字体库 `library/fonts`）。**严禁在任何临时聊天目录克隆或复制工作台仓库！** 无论当前会话处于哪个工作区沙箱，一律通过本 Skill 自带的 `scripts/pad_cli.py`（通过登记的 url 访问本地 HTTP API）遥控宿主机工作台：
 
 1. **通过聊天调度可选后台（工作台 executor.py 调用 codex.exe，项目使用 codex_cli 模式）**：
    - 查看可用风格：`python "<本 Skill 目录>/scripts/pad_cli.py" styles`
@@ -53,7 +53,7 @@ for ($n = $start; $n -le $end; $n++) { '{0}/{1}  {2}' -f $n, $lines.Length, $lin
 
 读取当前会话提供的 `ppt-master/SKILL.md`，保留其绝对目录为 PM。先运行其 attribution_guard，再读 routing；失败立即停止该依赖，不修补或绕过。使用本机实际脚本 `--help` 和选定路由的文档，不假设在线最新版接口相同。安装检查与已验证命令见 [references/integration.md](references/integration.md)。
 
-使用 Codex 原生生图能力，加载 `imagegen` Skill 并使用内置 `image_gen` 工具（PPT Master 的 host-native 路径）。不新建图片 API 后端。ComfyUI、Photoshop、Blender 不是基础依赖；仅用户请求视频或特定编辑时加载对应工具规范。
+使用 Codex 原生生图能力，加载 `imagegen` Skill 并使用内置 `image_gen` 工具（PPT Master 的 host-native 路径）。不新建图片 API 后端。仅在用户指定编辑操作时加载 Photoshop 或 Blender 等工具规范。
 
 ## 1. 读初稿，决定重点
 

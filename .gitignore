@@ -14,7 +14,7 @@
 PPT-Art-Director/styles/*/references/*
 !PPT-Art-Director/styles/*/references/.gitkeep
 PPT-Art-Director/styles/custom/
-PPT-Art-Director/config/motion/*.local.*
+PPT-Art-Director/web/workbench/.vite/
 Deck-Art-Director/exports/
 Deck-Art-Director/decks/*
 !Deck-Art-Director/decks/city-shade/

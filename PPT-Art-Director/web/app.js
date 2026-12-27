@@ -79,47 +79,23 @@ async function refresh() {
   drawStyles();
   drawLibrary();
   drawProjects();
+  window.portfolio?.loaded("ppt");
 }
 function drawStyles() {
-  $("#styles").replaceChildren(
-    ...state.styles.map((s) => {
-      const b = button(
-        "",
-        () => {
-          selected = s.id;
-          drawStyles();
-          drawLibrary();
-        },
-        "style-choice" + (s.id === selected ? " active" : ""),
-      );
-      b.dataset.style = s.id;
-      b.setAttribute("aria-pressed", String(s.id === selected));
-      const representative =
-        s.references.find((r) => s.representative_references?.includes(r.id)) ||
-        s.references[0];
-      if (representative && representative.status !== "invalid") {
-        const img = el("img");
-        img.src = refURL(representative,s);
-        img.alt = "";
-        img.loading = "lazy";
-        img.className = "style-preview";
-        b.append(img);
-      } else b.append(el("span", "", "swatch"));
-      b.append(el("span", s.name));
-      return b;
-    }),
-  );
+  artLibrary.rail();
 }
 function drawLibrary(refs) {
   const s = state.styles.find((s) => s.id === selected);
   if (!s) return;
+  artLibrary.header(s);
   $("#style-name").textContent = s.name;
   $("#style-description").textContent = s.description;
   for (const id of ["upload-ref", "upload-asset", "auto-tags", "import-inbox", "import-folder", "synthesize-style"])
     $("#" + id).hidden = !!s.read_only;
   $("#readonly-notice").hidden = !s.read_only;
   $("#synthesize-style").disabled = !s.references.some(r => r.kind === "references" && r.status !== "invalid") || [state.style_jobs,state.tag_jobs].some(jobs => jobs?.[selected]?.status === "running");
-  refs = refs || s.references;
+  refs = artLibrary.filter(refs || s.references);
+  $("#stats").classList.toggle("quiet", !artLibrary.filtered() && !state.style_jobs?.[selected] && !state.tag_jobs?.[selected] && !refs.some(r=>r.status==="unlabeled"));
   $("#stats").textContent =
     `${refs.length} 张图片 · ${refs.filter((r) => r.status === "unlabeled").length} 张待标注`;
   const sj = state.style_jobs?.[selected];
@@ -132,6 +108,12 @@ function drawLibrary(refs) {
   gallery.replaceChildren();
   if (!refs.length) {
     const n = el("div", undefined, "empty");
+    if (artLibrary.filtered() || s.read_only) {
+      n.append(el("h2", artLibrary.filtered() ? "没有匹配的参考图" : "这个风格还没有可用参考图"));
+      if (artLibrary.filtered()) n.append(button("查看全部参考图", artLibrary.clear));
+      gallery.append(n);
+      return;
+    }
     const frames = el("div", undefined, "frames");
     frames.append(el("span"), el("span"));
     n.append(
@@ -146,20 +128,18 @@ function drawLibrary(refs) {
   for (const ref of refs) {
     const b = button("", () => editRef(ref), "reference");
     if (ref.status !== "invalid") {
-      const img = el("img");
-      img.src = refURL(ref);
+      const img = artLibrary.photo(s,ref);
       img.alt = ref.notes || "视觉参考";
-      img.loading = "lazy";
       b.append(img);
     }
     const info = el("div");
     info.append(
-      el("b", ref.page_type?.join(" / ") || "待整理参考"),
+      el("b", artLibrary.tags(ref).join(" / ") || "待整理参考"),
       el(
         "small",
         ref.status === "invalid"
           ? ref.error
-          : `${ref.width} × ${ref.height} · ${ref.status === "unlabeled" ? "待视觉标注" : "已标注"}`,
+          : `${ref.width} × ${ref.height}${ref.status === "unlabeled" ? " · 待标注" : ""}`,
       ),
     );
     b.append(info);
@@ -167,7 +147,6 @@ function drawLibrary(refs) {
   }
 }
 function modal(title, nodes) {
-  $("#editor").classList.remove("motion-settings");
   $("#editor-title").textContent = title;
   $("#editor-body").replaceChildren(...nodes);
   $("#editor-body").scrollTop = 0;
@@ -533,13 +512,28 @@ function drawProjects() {
     ]),
   );
   $("#executor").textContent = state.executor?.available ? state.executor.detail : chatExecutionHint;
+  const host = $("#host-status");
+  host.textContent = state.executor?.available ? "Codex 就绪" : "本地模式";
+  host.classList.toggle("connected", !!state.executor?.available);
+  host.title = $("#executor").textContent;
   $("#projects").replaceChildren();
   for (const p of state.projects) {
     const card = el("article", undefined, "project");
     card.dataset.outputFormat = "pptx";
     card.dataset.updated = p.updated_at || p.created_at || 0;
+    card.dataset.status = statuses[p.status] || p.status;
+    card.dataset.pages = p.pages || 0;
+    // Some imported files share a generic name. Only the shelf uses the cover text.
+    const lines = p.intake?.pages?.[0]?.text;
+    if (/^source[.]pptx$/i.test(p.name) && Array.isArray(lines)) {
+      const [first, second] = lines.map(s => String(s).trim()).filter(Boolean);
+      if (first) card.dataset.caption = first + (first.length < 4 && second ? second : "");
+    }
+    const file = p.output_preview ? p.output_preview + "/001.png"
+      : p.selected_cover?.file || p.covers[0]?.file || (p.pages ? "previews/original/001.png" : "");
+    if (file) card.dataset.cover = fileURL("projects/" + p.id + "/" + file);
     card.append(el("span", "PPTX", "output-badge"));
-    if (state.executor?.delete_available) card.append(projectMenu(p));
+    if (state.executor?.delete_available) card.append(projectMenu(p, card.dataset.caption));
     card.append(
       el("h2", p.name),
       el(
@@ -722,6 +716,7 @@ function drawProjects() {
         }
         const img = el("img");
         img.src = fileURL("projects/" + p.id + "/" + c.file);
+        img.loading = "lazy";
         img.alt = "实际封面候选";
         b.prepend(img);
         appendSourceBadge(b, c.host, c.image_engine);
@@ -777,6 +772,7 @@ function drawProjects() {
         img.src = fileURL(
           `projects/${p.id}/${p.output_preview}/${String(i).padStart(3, "0")}.png`,
         );
+        img.loading = "lazy";
         img.alt = `新稿第 ${i} 页`;
         img.onclick = () => lightbox(p, i, true);
         after.append(img);
@@ -903,7 +899,6 @@ $("#ppt-picker").onchange = async (e) => {
       name: f.name,
       style: selected,
       data: await base64(f),
-      ...(window.motionUploadOptions || {}),
     });
     await refresh();
   } catch (err) {
@@ -916,19 +911,6 @@ $("#rules-button").onclick = () => rules();
 $("#new-style").onclick = newStyleWizard;
 $("#import-folder").onclick = folderDialog;
 $("#synthesize-style").onclick = synthesisDialog;
-$("#search-button").onclick = async () => {
-  try {
-    drawLibrary(
-      await api("/api/retrieve", {
-        style: selected,
-        query: $("#search").value,
-      }),
-    );
-  } catch (e) {
-    toast(e.message);
-  }
-};
-$("#all-refs").onclick = () => drawLibrary();
 $("#copy-inbox").onclick = () => copy(state.inbox);
 $("#import-inbox").onclick = async () => {
   try {
@@ -964,7 +946,11 @@ async function pollProgress() {
     drawLibrary();
   }
 }
-refresh().catch((e) => toast(e.message));
+refresh().catch(e => {
+  const report = () => { window.portfolio?.loaded("ppt", e.message); toast(e.message); };
+  if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", report, {once:true});
+  else report();
+});
 setInterval(async () => {
   if (progressPending) return;
   progressPending = true;
@@ -1090,7 +1076,7 @@ function revisionForm(p, page, preset = {}) {
   ]);
 }
 
-function projectMenu(p) {
+function projectMenu(p, caption) {
   const menu = el("details", undefined, "project-menu");
   const trigger = el("summary", "▾");
   trigger.setAttribute("aria-label", "项目操作：" + p.name);
@@ -1099,7 +1085,7 @@ function projectMenu(p) {
     () => {
       menu.open = false;
       modal("删除项目文件", [
-        el("p", p.name),
+        el("p", caption ? caption + "（" + p.name + "）" : p.name),
         el(
           "p",
           "将移除本项目的导入副本、生成结果、预览和任务文件，放入工作台回收目录。外部原文件、公共图集和字体库不受影响。",
@@ -1120,7 +1106,8 @@ function projectMenu(p) {
     },
     "stop-generation",
   );
-  if (["running", "analyzing", "execution_interrupted"].includes(p.status)) {
+  if (["running", "analyzing", "execution_interrupted"].includes(p.status) || p.cleanup_required ||
+      [p.motion_pipeline?.status, p.motion_export?.status].some(s => ["running","exporting"].includes(s))) {
     remove.disabled = true;
     remove.title = "请先停止或等待当前任务完成";
   }

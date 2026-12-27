@@ -16,6 +16,7 @@
   };
   const image = (url, alt) => {
     const node = el("img");
+    node.loading = "lazy";
     node.src = url;
     node.alt = alt;
     return node;
@@ -25,7 +26,7 @@
     document
       .querySelectorAll("#studio-filter [data-format]")
       .forEach((b) => b.setAttribute("aria-pressed", b.dataset.format === value));
-    render();
+    portfolio.arrange(filter);
   }
   document
     .querySelectorAll("#studio-filter [data-format]")
@@ -37,11 +38,15 @@
       if (token !== requestId) return;
       const changed = JSON.stringify(data) !== JSON.stringify(result);
       data = result;
-      if (changed || info.classList.contains("error")) render();
+      const recovering = info.classList.contains("error");
       info.classList.remove("error");
+      if (changed || recovering || !portfolio.read().studioReady) render();
+      portfolio.loaded("studio");
     } catch (e) {
+      if (token !== requestId) return;
       info.classList.add("error");
       info.textContent = "新建任务列表暂不可用。" + e.message;
+      portfolio.loaded("studio", info.textContent);
     }
   }
   function localMotion() {
@@ -67,9 +72,103 @@
       still: f.intensity.value === "static",
     };
   }
+  const chooser = $("#studio-chooser");
+  const choices = $("#chooser-grid");
+  const samples = $(".studio-refs");
+  const advanced = $("#studio-advanced");
+  const intensities = $("#strength-options");
+  const reduced = matchMedia("(prefers-reduced-motion: reduce)");
+  let listed = "";
+  function styleTile(style, full) {
+    const item = el("button", undefined, "style-tile");
+    item.type = "button";
+    const id = style?.id || "";
+    item.dataset.id = id;
+    item.setAttribute("aria-pressed",String(f.style.value === id));
+    item.title = style?.name || "AI 自主选择";
+    item.append(style ? artLibrary.thumbnail(style) : el("span",undefined,"tile-auto"), el("span",item.title));
+    item.onclick = () => {
+      f.style.value = id;
+      if (full) chooser.close();
+      f.style.dispatchEvent(new Event("change", {bubbles:true}));
+    };
+    return item;
+  }
+  function styleTiles(web) {
+    const options = web ? [null,...state.styles] : state.styles;
+    const picked = state.styles.find(s=>s.id===f.style.value);
+    const short = options.slice(0,3);
+    show("#style-direction", !web && !!picked?.description);
+    $("#style-direction").textContent = picked?.description || "";
+    if (picked && !short.includes(picked)) short.splice(web ? 1 : 0, 1, picked);
+    const key = JSON.stringify(short.map(s=>s?.id || ""));
+    if (key !== listed) {
+      listed = key;
+      samples.replaceChildren(...short.map(s=>styleTile(s,false)));
+    }
+    for (const b of samples.children) b.setAttribute("aria-pressed",String(b.dataset.id === f.style.value));
+    $("#browse-styles").textContent = "全部风格（" + state.styles.length + "）";
+  }
+  $("#browse-styles").onclick = () => {
+    const all = format() === "html" ? [null,...state.styles] : state.styles;
+    choices.replaceChildren(...all.map(s=>styleTile(s,true)));
+    chooser.showModal();
+    choices.scrollTop = 0;
+    choices.querySelector('[aria-pressed="true"]')?.scrollIntoView({block:"nearest"});
+  };
+  function demo(b, explicit=false) {
+    if (b.disabled || (reduced.matches && !explicit)) return;
+    const dot = b.querySelector("i");
+    const mode = b.dataset.level;
+    if (mode === "static") return;
+    const tracks = {
+      restrained:["translateX(-10px)","translateX(0)"],
+      standard:["translateX(-23px) scale(.6)","translateX(3px) scale(1.1)","none"],
+      cinematic:["translateX(-12px) scale(.8)","translateX(-18px) scale(.55)",
+        "translateX(6px) scale(1.45)","translateX(-3px) scale(.93)","translateX(1px)","none"],
+    };
+    const frames = tracks[mode];
+    const offsets = {restrained:[0,1], standard:[0,.69,1], cinematic:[0,.32,.51,.64,.76,1]};
+    dot.getAnimations().forEach(a=>a.cancel());
+    dot.animate(frames.map((transform,i)=>({transform,offset:offsets[mode][i],opacity:i?1:.25})),{
+      duration:mode==="cinematic"?960:720, easing:mode==="cinematic"?"linear":"cubic-bezier(.22,.75,.28,1)",
+    });
+  }
+  for (const option of f.intensity.options) {
+    const b = el("button");
+    b.type = "button";
+    b.dataset.level = option.value;
+    const glyph = el("span");
+    glyph.setAttribute("aria-hidden","true");
+    glyph.append(el("i"));
+    b.append(glyph,option.textContent);
+    b.onpointerenter = e => { if(e.pointerType === "mouse") demo(b); };
+    b.onclick = () => {
+      f.intensity.value = option.value;
+      f.intensity.dispatchEvent(new Event("change",{bubbles:true}));
+      demo(b);
+    };
+    intensities.append(b);
+  }
+  $("#motion-demo").onclick = () => demo(intensities.querySelector('[aria-pressed="true"]'),true);
+  function reflectMotion(still,quick) {
+    for (const b of intensities.children) {
+      b.setAttribute("aria-pressed",String(b.dataset.level===f.intensity.value));
+      b.disabled = quick && b.dataset.level==="cinematic";
+      b.title = b.disabled ? "强表现需要 AI 创作" : b.textContent;
+    }
+    show("#motion-demo",!still);
+    show("#transition-choice",!still);
+    $("#advanced-summary").textContent = still ? "字体" :
+      [f.playback.selectedOptions[0].textContent,f.transition.selectedOptions[0].textContent].join(" · ");
+  }
+  advanced.ontoggle = () => {
+    if (advanced.open && dialog.open) advanced.scrollIntoView({block:"nearest"});
+  };
   function sync() {
     const { web, kind, direct, quick, ai, file, still } = check();
     const chosen = !!format();
+    dialog.classList.toggle("has-target",chosen);
     show("#studio-details", chosen);
     submit.disabled = !chosen || busy;
     if (!chosen) {
@@ -78,6 +177,8 @@
       return;
     }
     if (format() !== lastFormat) {
+      $(".studio-body").scrollTop = 0;
+      show("#studio-choice-name",false);
       if (lastFormat === "html") htmlStyle = f.style.value;
       if (lastFormat === "pptx") pptStyle = f.style.value;
       const automatic = f.style.querySelector('option[value=""]');
@@ -117,14 +218,9 @@
     f.intensity.querySelector("[value=cinematic]").disabled = quick;
     if (quick && f.intensity.value === "cinematic") f.intensity.value = "standard";
     $("#notes-label").textContent = kind === "topic" ? "主题说明与设计要求" : "补充要求";
-    const style = state.styles.find((s) => s.id === f.style.value);
-    $(".studio-refs").replaceChildren(
-      ...(style?.references || [])
-        .filter((r) => r.kind !== "assets" && r.status !== "invalid")
-        .slice(0, 3)
-        .map((r) => image(refURL(r, style), style.name)),
-    );
-    show("#local-motion-picks", f.motionMode.value === "pick");
+    if (!quick) styleTiles(web);
+    if (web) reflectMotion(still,quick);
+    show("#local-motion-picks", web && ai && !still && f.motionMode.value === "pick");
     $("#studio-route").textContent = direct
       ? "保留原稿，进入熟悉的 PowerPoint 分析、选封面和重设计流程。"
       : quick
@@ -145,7 +241,7 @@
       : direct
         ? "后续可在「项目设计」更换风格、选择字体、设置原生动画。"
         : "先制作可编辑初稿，再从项目卡片进入原有 PPT 美术重设计流程。";
-    $("#studio-summary").textContent = web ? "生成 HTML  ·  离线 ZIP" : "生成 PowerPoint  ·  .pptx";
+    $("#studio-summary").textContent = web ? "HTML  ·  离线 ZIP  ·  " + f.intensity.selectedOptions[0].textContent : "PowerPoint  ·  .pptx";
     submit.textContent = direct
       ? "导入并重设计 PPTX"
       : web
@@ -154,23 +250,29 @@
           : "创建 HTML 提案"
         : "生成 PPTX 初稿";
   }
-  async function launch() {
+  async function launch(useStyle = false) {
     if (!state) await refresh();
     await reload();
     form.reset();
+    listed = "";
+    advanced.open = false;
+    const chosenName = useStyle ? state.styles.find(s => s.id === selected)?.name : "";
+    $("#studio-choice-name").textContent = chosenName || "";
+    show("#studio-choice-name",!!chosenName);
     $("#studio-error").textContent = "";
     lastFormat = null;
     pptStyle = selected || state.styles[0]?.id || "";
-    htmlStyle = "";
+    htmlStyle = useStyle ? selected || "" : "";
     f.style.replaceChildren(new Option("AI 自主选择", ""), ...state.styles.map((s) => new Option(s.name, s.id)));
     const picks = $("#local-motion-picks");
-    picks.replaceChildren();
+    picks.replaceChildren(el("span","选择 1 至 3 个收藏作为参考"));
     for (const style of data.styles) {
       const label = el("label");
       const cb = el("input");
       cb.type = "checkbox";
       cb.value = style.id;
-      label.append(cb, image("/api/studio/motion/" + style.id, ""), el("span", style.title));
+      const preview = image("/api/studio/motion/" + style.id, "");
+      label.append(cb, preview, el("span", style.title));
       label.title = style.usage;
       picks.append(label);
     }
@@ -197,6 +299,7 @@
     }
   }
   $("#studio-launch").onclick = () => launch().catch((e) => toast(e.message));
+  $("#use-style").onclick = () => launch(true).catch(e => toast(e.message));
   $("#studio-close").onclick = () => dialog.close();
   dialog.oncancel = (e) => {
     if (busy) e.preventDefault();
@@ -204,6 +307,8 @@
   form.onchange = (e) => {
     $("#studio-error").textContent = "";
     if (e.target === f.inputKind) f.source.value = "";
+    if (e.target === f.motionMode && f.motionMode.value === "pick")
+      requestAnimationFrame(() => $("#local-motion-picks").scrollIntoView({block:"nearest"}));
     if (e.target === f.source && f.source.files[0] && !f.title.value)
       f.title.value = f.source.files[0].name.replace(/\.[^.]+$/, "").slice(0, 64);
     sync();
@@ -262,6 +367,7 @@
       dialog.close();
       window.designProject = null;
       showPage("project");
+      portfolio.reset();
       setFilter(output_format);
       await Promise.all([reload(), refresh()]);
       toast(direct ? "PPTX 已进入原稿分析" : output_format.toUpperCase() + " 任务已创建");
@@ -306,9 +412,16 @@
     if (p.status === "external") row.classList.add("studio-existing");
     row.dataset.outputFormat = p.output_format;
     row.dataset.updated = p.updated_at;
-    row.dataset.pid = p.id;
     const url = (kind, part = "") => "/api/studio/" + kind + "/" + p.id + part;
     const proof = (name) => url("image", "/" + name + ".png") + "?v=" + p.updated_at;
+    row.dataset.pid = p.id;
+    row.dataset.pages = p.pages || 0;
+    if (p.poster) {
+      const base = url("poster", "/");
+      row.dataset.cover = base + "cover.webp?v=" + p.poster.stamp;
+      if (p.poster.motion) row.dataset.reel = base + "motion.webp?v=" + p.poster.stamp;
+    } else if (web && p.proof) row.dataset.cover = proof("slide-1");
+    else if (p.status === "choose" && p.covers) row.dataset.cover = proof("cover-1");
     const act = async (kind, params = {}) => {
       const res = await api("/api/studio/" + kind, { id: p.id, ...params });
       await reload();
@@ -333,6 +446,8 @@
       ready: web ? "可放映" : "初稿就绪",
       external: "可放映",
     };
+    row.dataset.status = labels[p.status] || p.status;
+    if (web && ready) row.dataset.play = url("play");
     const playback = p.output_format !== "html" || !p.intensity ? "" :
       p.intensity === "static" ? "静态" : p.playback === "auto" ? "自动连播" : "点击演示";
     const pages =
@@ -394,7 +509,8 @@
     if (p.proof && web) {
       const first = link("", proof("slide-1"));
       first.className = "studio-first";
-      first.append(image(first.href, "查看首页大图"));
+      const front = image(first.href, "查看首页大图");
+      first.append(front);
       row.prepend(first);
     }
     if (ready && web) {
@@ -402,6 +518,18 @@
         link("放映 HTML ↗", url("play"), true),
         link("下载离线 ZIP", url("zip"), false, true),
       );
+      const capture = button(p.poster ? "更新动态预览" : "生成动态预览", async () => {
+        const label = capture.textContent;
+        capture.textContent = "正在提取首页…";
+        try {
+          await act("render-poster");
+          toast("已更新项目封面和预览");
+        } finally {
+          capture.textContent = label;
+        }
+      });
+      capture.title = "仅对可信的本地演示运行。使用浏览器截取首页，不修改演示文件。";
+      actions.append(capture);
     }
     if (ready && !web) {
       actions.append(
@@ -413,8 +541,9 @@
           async () => {
             const r = await act("import-pptx", { style: selected });
             await refresh();
-            const target = document.querySelector('#projects [data-pid="' + r.project + '"]');
-            target?.scrollIntoView({ block: "center", behavior: "smooth" });
+            portfolio.reset();
+            setFilter("pptx");
+            portfolio.open(r.project);
           },
           "primary",
         ),
@@ -455,30 +584,25 @@
   function render() {
     const list = $("#projects");
     list.querySelectorAll(":scope > .studio-row, :scope > .empty").forEach((c) => c.remove());
-    const cards = [...list.querySelectorAll(":scope > article"), ...data.items.map(renderRow)];
-    let count = 0;
-    cards.sort((a, b) => Number(b.dataset.updated) - Number(a.dataset.updated));
-    for (const card of cards) {
-      card.hidden = filter !== "all" && card.dataset.outputFormat !== filter;
-      if (!card.hidden) count++;
-      list.append(card);
-    }
-    if (!count)
-      list.append(
-        el(
-          "div",
-          "暂无" + (filter === "all" ? "" : filter.toUpperCase()) + "项目，点击右上角「新建项目」开始。",
-          "empty studio-empty",
-        ),
-      );
-    info.textContent = count + " 个项目";
+    list.append(...data.items.map(renderRow));
+    portfolio.arrange(filter);
   }
   window.studio = { render, reload, setFilter };
   $("#project-tab").addEventListener("click", reload);
-  $("#upload-ppt").addEventListener("click", () => setFilter("pptx"));
+  $("#upload-ppt").addEventListener("click", () => {
+    portfolio.reset();
+    setFilter("pptx");
+  });
   reload();
   setInterval(() => {
     if (!document.hidden && data.items.some((p) => p.status === "running")) reload();
   }, 2500);
-  if (location.hash === "#new") $("#studio-launch").click();
+  const openNew = () => {
+    if (location.hash === "#new" && !document.querySelector("dialog[open]")) $("#studio-launch").click();
+  };
+  window.addEventListener("hashchange", openNew);
+  dialog.addEventListener("close", () => {
+    if (location.hash === "#new") history.replaceState(null, "", location.pathname + location.search);
+  });
+  openNew();
 })();

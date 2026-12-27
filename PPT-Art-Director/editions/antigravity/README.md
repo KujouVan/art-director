@@ -2,6 +2,8 @@
 
 本插件是 `PPT Art Director` 的 **Antigravity（Gemini）专属正式插件版**，连接本机共享底座（通过 `skills/ppt-art-director/workbench.json` 登记目录，即 `<仓库目录>\PPT-Art-Director`），与共享图库、字体库、PowerPoint 渲染器及本地网页对比工作台协同运行。
 
+在「我的项目」中打开 PPTX 的项目菜单，选择「动态设计」。默认使用 PowerPoint 原生动画，可切换为静态设计。旧混合项目按原生动画打开，标记需要重选的页面请核对后再保存。
+
 ## 核心特点
 
 - **Antigravity 原生生图**：直接调用 Antigravity 内置 `image-generator`（Nano Banana）生成与编辑封面、破型主标、视觉变体和独立透明素材，无需额外 API Key。

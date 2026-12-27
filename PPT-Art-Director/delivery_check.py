@@ -26,7 +26,7 @@ def audit(path,plan):
             effects=[n for n in root.iter(P+'cTn') if n.get('presetClass') in ('entr','exit','emph','path')]
             video=any(n.tag.rsplit('}',1)[-1]=='videoFile' for n in root.iter())
             kind=row['motion_type']
-            ok={'native_animation':bool(effects),'comfyui_video':video,'static':not effects and not video,'none':not effects and not video}.get(kind,False)
+            ok={'native_animation':bool(effects),'static':not effects and not video,'none':not effects and not video}.get(kind,False)
             if not ok: raise ValueError(f"第 {len(rows)+1} 页方案 {kind} 与文件不符：{len(effects)} 个动画，视频 {video}")
             rows.append(dict(page=len(rows)+1,decision=kind,purpose=row.get('purpose',''),effects=len(effects),video=video))
     return dict(sha256=digest(path),pages=rows,playback='未验证实际放映')

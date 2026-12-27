@@ -3,3 +3,31 @@ body>header{display:none}
 #lab{width:100%}
 main.wrap{margin:0 auto;padding:clamp(16px,1.5vw,26px) 0 10px;width:100%;--red:#2222ee}
 @media (min-width:1061px){main.wrap{grid-template-columns:minmax(0,1fr) clamp(296px,23vw,356px)}}
+
+/* Only the workbench sets this attribute. Preserve the original screen, samples and proof colors. */
+html[data-theme] {--base:#f7f7f5;--main:#13151a;--caption:#575f66;--line:#d6d7d6;--accent:#202326;--lift:#ededea;--tint:#fff476;--signal:#fff100;--on-signal:#13151a}
+html[data-theme=dark] {color-scheme:dark;--base:#0d1117;--main:#f2f5f8;--caption:#a1b3c5;--line:#293543;--accent:#8cc9ff;--lift:#1b2531;--tint:#15345a;--signal:#1356f5;--on-signal:#fff}
+html[data-theme],html[data-theme] body{background:var(--base);color:var(--main)}
+html[data-theme] body,html[data-theme] main.wrap {--rule:var(--line);--gray:var(--caption);--red:var(--accent)}
+[data-theme] :is(.screen,#screen,#card) {border-radius:3px}
+[data-theme] #choices canvas{border-radius:3px}
+[data-theme] :is(#lab,main.wrap) aside :is(h1,h2){font:700 clamp(23px,2.3vw,34px)/1.35 "Microsoft YaHei UI",system-ui,sans-serif;letter-spacing:-.03em}
+[data-theme] :is(nav h2,dt,p,.line span){color:var(--caption)}
+[data-theme] :is(.direction,#proof-panel){border-color:var(--line)}
+[data-theme] nav button {border:0;border-radius:3px;font-size:14px}
+[data-theme] nav button:hover{background:var(--lift)}
+[data-theme] nav button[aria-pressed=true]{background:var(--tint);color:var(--accent)}
+[data-theme] :is(button,input,a){accent-color:var(--accent)}
+[data-theme] :is(#copy,#to-m,#cue-tools button[aria-pressed=true]) {background:var(--signal);color:var(--on-signal);border-radius:3px}
+[data-theme] #copy:hover,[data-theme] #to-m:hover {background:var(--main);color:var(--base)}
+[data-theme] #params input[data-scrub]{color:var(--caption);border-color:var(--caption)}
+[data-theme] #params input[data-scrub]:is(:hover,:focus,[data-dragging]){color:var(--accent);background:var(--lift)}
+[data-theme] #params :is(select,input[type=text]) {color:var(--main);background:var(--lift);border:1px solid var(--line);border-radius:3px}
+[data-theme] :is(#fx,.line a){color:var(--accent)}
+@media(max-width:460px){
+ [data-theme] .player {gap:6px;min-width:0}
+ [data-theme] #stamp {font-size:11px}
+ [data-theme] #lab nav {gap:4px}
+ [data-theme] #lab nav button{padding:7px;font-size:12px;gap:5px}
+ [data-theme] #lab .transport {gap:5px}
+}

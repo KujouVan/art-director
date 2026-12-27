@@ -1,0 +1,202 @@
+/* The rail, printed proofs, and reference wall use the same pictures as the creator. */
+main:has(> #library-panel:not([hidden])) {
+  grid-template-columns:clamp(248px,20vw,310px) minmax(0,1fr);
+  background:var(--folio-paper);
+}
+main > #art-rail {
+  position:sticky; top:var(--bar-height); align-self:start;
+  height:calc(100dvh - var(--bar-height)); padding:0 12px 22px;
+  background:#edeee9; border-right:1px solid #d9dad5;
+  overflow-y:auto; overscroll-behavior:contain; scrollbar-width:thin; scrollbar-color:#c1c4c8 transparent;
+}
+#art-rail .aside-title {
+  display:flex; align-items:center;justify-content:space-between;
+  position:sticky;top:0;z-index:1;
+  background:#edeee9; padding:23px 11px 17px; margin:0;
+}
+#art-rail h1 {margin:0; font:700 24px/1.4 var(--display); letter-spacing:.025em}
+#art-rail .aside-title::before, #art-rail .style-choice::before,
+#art-rail .style-choice.active::after {display:none}
+#new-style {
+  font:500 13px/1.5 "Microsoft YaHei",sans-serif;
+  padding:4px 9px; border-radius:4px; border:1px solid #c6c9c6; background:#fbfbf8;
+}
+#new-style:hover {border-color:var(--blue);color:var(--blue)}
+#art-rail #styles {display:grid;grid-template-columns:1fr;gap:3px;}
+#art-rail .style-choice {
+  display:grid;grid-template-columns:clamp(46px,4.2vw,64px) minmax(0,1fr) auto;
+  align-items:center; gap:10px; padding:10px; margin:0; min-height:56px;min-width:0;
+  background:transparent; border:none;border-radius:5px;
+  font-size:13px; line-height:1.45; font-weight:500; color:#242632;
+}
+#art-rail .style-choice span {overflow-wrap:anywhere}
+#art-rail .style-choice small {font:12px/1 "Segoe UI",sans-serif;color:#71757d;font-variant-numeric:tabular-nums;}
+#art-rail .style-choice .style-preview {
+  display:block; width:100%;height:auto;aspect-ratio:1.64; object-fit:cover; border-radius:2px; border:1px solid #15162214;
+}
+#art-rail .style-choice:hover {background:#fff}
+#art-rail .style-choice.active {background:var(--folio-blue) !important; font-weight:600;}
+#art-rail .style-choice.active small {color:#eeeefa}
+#art-rail .inbox {margin:18px 10px 0; border:0; border-top:1px solid var(--folio-faint);background:none; padding:14px 0;}
+#art-rail .inbox summary {cursor:pointer; font-size:13px; color:#50535f}
+#art-rail .inbox button {border-radius:4px}
+main > #library-panel {
+  --wall-gap:clamp(22px,2.7vw,52px);
+  background:var(--folio-paper);padding:0 var(--wall-gap) 40px;
+  overflow:clip;
+}
+#library-panel::after {display:none}
+#library-panel svg {
+  width:17px;height:17px;fill:none;stroke:currentColor;stroke-width:1.8;
+  stroke-linecap:round; stroke-linejoin:round;
+}
+.lookbook {
+  position:relative; display:flex; align-items:center;
+  padding:24px var(--wall-gap) 26px; margin:0 calc(-1 * var(--wall-gap));
+  min-height:clamp(204px,15.5vw,272px); color:white;overflow:hidden;isolation:isolate;
+  background:linear-gradient(96deg,#10131bf7 1%,#121621e6 38%,#12162171 79%,#0b102448),
+    var(--art) 66% 15% / cover;
+}
+.look-text {width:54%;position:relative;z-index:1}
+#readonly-notice {
+  display:inline-flex;align-items:center;gap:6px;margin-bottom:10px;
+  font-size:12px; font-weight:500; color:#dcdeed;
+}
+#library-panel #readonly-notice svg {width:14px;height:14px}
+#library-panel #style-name {
+  font:700 clamp(26px,2.5vw,43px)/1.25 var(--display);
+  color:#fff;margin:0;letter-spacing:.04em;
+}
+#library-panel #style-description {
+  font-size:13px;line-height:1.75;margin:10px 0 0;
+  color:#e1e3ec; max-width:46em; text-wrap:pretty;
+}
+.look-actions {display:flex;gap:10px;align-items:center;margin-top:19px}
+.look-actions button, #look-edit>button {
+  height:36px; border-radius:4px; padding:0 15px; display:inline-flex;align-items:center;
+  justify-content:center; gap:10px; font-weight:550; font-size:13px; white-space:nowrap;
+}
+#rules-button {background:#0e10173d;border:1px solid #ffffff70;color:white}
+#rules-button:hover {background:#fff;color:var(--folio-ink)}
+.look-actions .primary,#look-edit .primary {background:var(--folio-blue);color:white;border:1px solid #797aff7a}
+.look-actions .primary:hover,#look-edit .primary:hover {background:#534fff}
+#look-prints {
+  position:absolute; inset:0 0 0 auto; width:46%; isolation:isolate;pointer-events:none;
+  perspective:1100px; transform-style:preserve-3d;
+}
+#look-prints img {
+  display:block; position:absolute; margin:auto; inset:0 10% 0 auto; width:57%;
+  aspect-ratio:16/9;object-fit:cover;object-position:50% 38%; border:4px solid #fff;
+  box-shadow:1px 12px 22px #02041266,0 0 0 1px #2222;
+  background:#e9e9e6;transform:translate(-27%,3%) rotate(-6deg);
+}
+#look-prints img:nth-last-child(2) {transform:translate(7%,4%) rotate(8deg);filter:brightness(.87)}
+#look-prints img:nth-last-child(3) {transform:translate(-52%,11%) rotate(-16deg);filter:brightness(.69)}
+#look-prints img:only-child {transform:translate(-22%,0) rotate(-6deg)}
+.look-tools, #look-filters, #look-types,#look-edit,.look-search {
+  display:flex; align-items:center;
+}
+.look-tools {gap:14px; min-height:68px;border-bottom:1px solid var(--folio-faint); flex-wrap:wrap; padding:14px 0;}
+#look-filters {gap:24px;margin-right:auto;flex-wrap:wrap}
+#look-types {gap:24px}
+#look-filters button, #look-types select {
+  padding:4px 0;background:transparent;border:0;font-size:14px;font-weight:550;color:#565a64;
+  white-space:nowrap;cursor:pointer;
+}
+#look-types select {font-size:13px; max-width:106px}
+#look-filters button span {margin-left:6px; font:500 12px/1 "Segoe UI",sans-serif}
+#look-filters button[aria-pressed=true],#look-filters .look-current,#look-filters button:hover {color:var(--blue)}
+#look-filters button[aria-pressed=true] {position:relative}
+#look-filters button[aria-pressed=true]::after {content:"";position:absolute;inset:auto 0 -22px;height:3px;background:currentColor}
+.look-search {
+  width:clamp(196px,18vw,286px);height:36px;border:1px solid #ccced0;background:#ffffffb5;
+  border-radius:4px; padding-inline:10px 0;
+}
+.look-search:focus-within {border-color:var(--blue);box-shadow:0 0 0 2px #3939ff17}
+#library-panel #search {
+  background:none; padding:0; margin:0; border:0; outline:0; min-width:0;
+  flex:1; font:400 13px/1.45 "Microsoft YaHei",sans-serif;
+}
+#search-button {
+  border:none; color:#565b63; padding:0; background:none; width:36px;height:34px;
+  display:grid; place-items:center;
+}
+#search-button:hover {color:var(--blue)}
+#look-edit {gap:6px}
+#look-edit #look-more {width:36px; padding:0; letter-spacing:2px}
+#stats {margin:0; padding:12px 0 0; font-size:12px; color:#525967; line-height:1.6}
+#stats.quiet {position:absolute;clip-path:inset(50%);width:1px;height:1px;overflow:hidden;padding:0}
+#library-panel .gallery {
+  display:grid;gap:24px clamp(16px,1.5vw,28px);
+  grid-template-columns:repeat(3,minmax(0,1fr)); padding-top:23px;
+}
+#gallery .reference {
+  border:none; padding:0; border-radius:4px;min-width:0;background:none; align-self:start;
+}
+#gallery .reference:hover {outline:none}
+#gallery .reference img {
+  width:100%; height:auto; aspect-ratio:16/9;object-fit:contain;
+  border:1px solid #252c4114; border-radius:4px;background:#e5e6e1;
+}
+#gallery .reference:hover img {outline:2px solid var(--folio-blue);outline-offset:2px}
+#gallery .reference div {display:flex;align-items:baseline;justify-content:space-between;gap:6px;padding:10px 0 0}
+#gallery .reference b {font-size:14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-weight:600}
+#gallery .reference small {font-size:12px;font-family:"Segoe UI","Microsoft YaHei",sans-serif; color:#696e76;white-space:nowrap}
+#gallery .empty {min-height:188px;padding:36px 16px; text-align:center}
+#gallery .empty h2 {margin:0 0 12px;font-size:20px}
+#gallery .empty button {border-radius:4px}
+#gallery .reference img.art-missing, #art-rail .art-missing,.art-missing {background:repeating-linear-gradient(135deg,#e9e9ed 0 5px,#e3e4e9 5px 10px)}
+#library-panel .footnote {margin-top:38px; font-size:12px; color:#6a6d75}
+@media (min-width:1680px) { #library-panel .gallery {grid-template-columns:repeat(4,minmax(0,1fr))} }
+@media (max-width:1200px) {
+  #look-filters,#look-types {gap:15px}
+  #art-rail .style-choice {font-size:12px;gap:8px}
+  .look-tools {gap:10px}
+}
+@media (max-width:1100px) {
+  #library-panel .gallery {grid-template-columns:repeat(2,minmax(0,1fr))}
+  #look-filters {flex-basis:100%}
+  .look-search {flex:1;min-width:160px}
+  #look-filters button[aria-pressed=true]::after {bottom:-3px;height:2px}
+  #look-types {flex-wrap:wrap}
+  .look-text {width:62%}
+  #look-prints {width:38%}
+}
+@media (max-width:900px) {
+  main:has(> #library-panel:not([hidden])) {grid-template-columns:210px minmax(0,1fr)}
+  #art-rail .style-choice {grid-template-columns:36px minmax(0,1fr);padding:8px}
+  #art-rail .style-choice small {display:none}
+  #art-rail h1 {font-size:20px}
+  #art-rail .aside-title {padding:14px 5px}
+  .look-text {width:74%}
+  #look-prints {right:-9%}
+  .lookbook {min-height:184px}
+}
+@media (max-width:760px) {
+  main:has(> #library-panel:not([hidden])) {display:block}
+  main > #art-rail {position:static;height:auto; padding:0 14px;overflow:hidden}
+  #art-rail .aside-title {position:static; padding:10px 0 7px}
+  #art-rail #styles {display:flex;gap:6px;overflow:auto;padding-bottom:10px;scrollbar-width:thin}
+  #art-rail .style-choice {display:flex;flex:none;width:auto;min-width:0;min-height:0; padding:6px 10px;gap:6px;}
+  #art-rail .style-choice .style-preview {width:40px}
+  #art-rail .inbox {display:none}
+  main > #library-panel {--wall-gap:16px}
+  #library-panel .gallery {gap:20px 14px;padding-top:18px}
+  #gallery .reference div {display:block;padding-top:7px}
+  #gallery .reference small {display:block;text-align:left;font-size:11px;margin-top:4px}
+  .look-tools {padding:10px 0}
+}
+@media (max-width:540px) {
+  #look-prints {display:none}
+  .look-text {width:100%}
+  #look-filters, #look-types {gap:12px}
+  #look-filters button, #look-types select {font-size:12px}
+  #look-types {gap:11px; flex:1}
+  #look-types select {max-width:82px}
+  #library-panel #style-name {font-size:25px}
+  #library-panel #style-description {font-size:12px}
+  .lookbook {padding-block:17px}
+  .look-search {min-width:146px}
+  #look-edit .primary {padding:0 9px;font-size:12px}
+  #look-edit {gap:4px}
+}

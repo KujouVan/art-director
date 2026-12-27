@@ -29,6 +29,8 @@ description: Antigravity 专属 HTML 美术导演演示插件（V4.7.4）：结�
 
 入口为 `http://127.0.0.1:8765/#new`（动效图集为 `http://127.0.0.1:8765/#motion`），由 `{{SUITE_ROOT}}\PPT-Art-Director` 启动。先认清生成格式：选择 PPTX 时交给 PPT Art Director，选择 HTML 时用本技能。上传的 PPTX 可以只是 HTML 的内容来源。已有内容直接在聊天里制作时依旧支持命令行工程和 `decks` 目录。
 
+工作台首页的 HTML 封面用于放映，标题用于查看项目详情。对可信的本地演示，可在项目菜单选择「生成动态预览」或「更新动态预览」。它只截取首页，交付前仍须检查各页动效和讲解停留。
+
 工作台交来的 `task.md` 以所属目录的 `brief.json` 为准，按当前阶段交付，不再启动工作台或嵌套其他 Agent，不改 `record.json`：
 - **`concept` 阶段**：仅在 `work/` 输出页序与视觉提案 `plan.md`（动态稿写清焦点、动静关系、停留持续运动与关键段），并调用内置 **`image-generator`（Nano Banana）**（数据型主题也可实排后用浏览器渲染）产出指定数量的 16:9 横版实图 `cover-1.png`～`cover-N.png`，经 `read_file` 逐张核验后停止，等待用户在工作台选封面。
 - **`author` 阶段**：按 `plan.md`、已选封面 `cover-<selected>.png` 与 `style-context.json` 在已搭好的 `work/deck/index.html` 中完成整套制作（静态与终态均需运行 `python -X utf8 "$DAD\scripts\verify_deck.py"`，含持续运动场景需加跑 `node "$DAD\scripts\check_hold.mjs"`，并用 `read_file` 实看接触表、抽帧拼图及停留三帧），最后在 `work/review.json` 写入 5 个 0～20 维度分（`dimensions`）、`motion` 观察、`issues` 与 `vetoes: []`。验收、发布和离线 ZIP 打包由工作台负责；完成后提醒用户回到「我的项目」点击 **「检查并接收」**。

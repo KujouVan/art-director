@@ -344,7 +344,7 @@ def project(pid):
                 item['style_id']=p['style_id']
                 changed=True
         if changed: write_json(path,p)
-        return p
+        return motion.project_settings(p)
 
 def job_log(pid):
     p=project(pid)
@@ -394,7 +394,7 @@ def intake(pid):
             p.update(status='intake_failed', error=str(e))
             save_project(p)
 
-def upload_project(name, content, sid, strategy='native', allow_comfyui=None):
+def upload_project(name, content, sid, strategy='native'):
     if strategy not in motion.STRATEGIES: raise ValueError('未知动态策略')
     get_style(sid)
     if len(content)>MAX_UPLOAD_BYTES: raise ValueError('文件超过 100 MB 上传限制')
@@ -413,7 +413,7 @@ def upload_project(name, content, sid, strategy='native', allow_comfyui=None):
     shutil.copy2(style_path(sid) / 'style.yaml', folder / 'style/style-snapshot.yaml')
     p = {'id':pid, 'name':Path(name).name, 'style_id':sid, 'status':'analyzing', 'created_at':time.time(),
          'source_sha256':hashlib.sha256(content).hexdigest(), 'pages':0, 'covers':[], 'selected_cover':None,
-         'motion_strategy':strategy,'comfyui_extension':{'enabled':strategy in ('hybrid','comfyui_first')},'motion_after_deck':True}
+         'motion_strategy':strategy,'motion_after_deck':True}
     save_project(p)
     threading.Thread(target=intake,args=(pid,),daemon=True).start()
     return p
@@ -424,7 +424,7 @@ def save_design(pid, data):
         raise ValueError('请先点击停止任务，确认旧任务已清理后再修改设计选项')
     if p['status'] in ('running', 'analyzing'):
         raise ValueError('请等待当前任务完成后修改设计选项')
-    if any(t['status'] in motion.ACTIVE for t in motion.tasks(pid)) or p.get('motion_pipeline',{}).get('status') in ('running','exporting'):
+    if motion.busy(p):
         raise ValueError('请等待动态制作完成后修改设计选项')
     sid = data.get('style_id', p['style_id'])
     get_style(sid)
@@ -444,7 +444,7 @@ def save_design(pid, data):
     plan = motion.plan(pid)
     if strategy != plan['strategy']:
         rows = [dict(page_index=i,motion_type='static',user_override=False) for i in range(p['pages'])]
-        motion.save_plan(pid, dict(strategy=strategy,pages=rows,allow_comfyui=strategy in ('hybrid','comfyui_first'),accepted=False))
+        motion.save_plan(pid, dict(strategy=strategy,pages=rows,accepted=False))
     p = project(pid)
     selection_mode=data.get('selection_mode',p.get('design_options',{}).get('selection_mode','manual'))
     if selection_mode not in ('manual','ai'): raise ValueError('未知设计选择方式')
@@ -854,9 +854,7 @@ def create_job(pid, stage, count=1, instruction='', host=None, revision_spec=Non
 4. 按本页内容重新设计背景与构图，避免相邻页机械重复；**默认执行 PowerPoint 原生分层文字动画（非显式 `static` 严禁交无动画死图）**：SVG 按阅读动线切分独立顶层 `<g id>`，终检通过后必须运行 PPT Master `animation_config.py list-groups` 编写 `animations.json`（标题自动入场、独立前景与步骤/要点按阅读顺序级联浮现或点击步进、核心数值与警示带克制强调、契合主题的页间切页如 `fade`/`curtains`/`morph`），经 `animation_config.py validate` 校验通过后再导出 PPTX。仅当 `strategy == "static"` 时保持纯静态。
 '''
     brief += '\n本次设计选项（指定字体优先；不可用时明确报告，不静默替换；补充要求适用于所有阶段）：\n' + json.dumps(request['design_options'],ensure_ascii=False,indent=2)
-    brief += '\n动态设计策略（与静态美术 Hybrid 无关）：\n' + json.dumps(request['motion'],ensure_ascii=False,indent=2)
-    if stage == 'motion':
-        brief += '''\n当前只执行 Art Director 动态规划阶段，不重新制作整套 PPT。优先查看已有新稿、页面预览和可用素材，根据内容逐页决定 static / none / native_animation / comfyui_video。纯静态不添加动画；native 不调用 ComfyUI。用户覆盖优先。ComfyUI 优先策略必须评估复杂视觉并给出具体选择理由，不机械给所有页视频。若扩展未启用，保留待执行的视频建议并说明阻碍，不自动降级。\n为选定的视频页准备真实的简洁首帧、完整尾帧和运动描述（先复用，确需生图时调用 Image；工具缺失返回 blocked，不伪造素材）。首尾图存入 assets/，文本留白与事实内容准确。写 motion/proposal.json，格式为 {"pages":[{"page_index":0,"motion_type":"comfyui_video","purpose":"封面入场的具体理由","first":"assets/first.png","last":"assets/last.png","prompt":"自然语言运动描述"}]}，每页恰好一项；非视频页无需 first/last/prompt。不要修改 motion/plan.json 的 accepted 或用户覆盖，不自行生成视频。完成结果 output 填 motion/proposal.json（相对项目根目录），covers 填 []。此阶段只交付方案。若 request.json 的 motion_auto_execute 为 true，用户已通过开始制作按钮授权，由内部适配层接续执行；否则只展示方案。代理不能自行确认或提交视频。'''
+    brief += motion.task_section(request)
     (snapshot / 'task.md').write_text(brief, encoding='utf-8')
     p.update(status='awaiting_codex', active_job=jid)
     save_project(p)
@@ -903,7 +901,7 @@ def export_project(pid, delivery=False):
     with project_lock(pid):
         p=project(pid)
         executor.ensure_quiescent(pid)
-        if p['status']=='analyzing' or p.get('motion_pipeline',{}).get('status') in ('running','exporting') or p.get('motion_export',{}).get('status') in ('running','exporting') or any(t['status'] in motion.ACTIVE for t in motion.tasks(pid)):
+        if p['status']=='analyzing' or motion.busy(p):
             raise ValueError('请等当前写入完成后再打包')
         folder=PROJECTS/pid
         label='delivery' if delivery else 'local-archive'
@@ -920,6 +918,7 @@ def export_project(pid, delivery=False):
                 visual=read_json(folder/'visual-check.json',{})
                 if visual.get('output_sha256')!=digest(base) or visual.get('unresolved')!=[]: raise ValueError('当前版本缺少通过的逐页静态画面检查')
                 plan=motion.plan(pid)
+                if plan.get('needs_review'): raise ValueError('请先核对旧版逐页方案，原成品仍可从项目中下载')
                 if plan['strategy']=='native':
                     dynamic=p.get('motion_export',{})
                     if dynamic.get('status')=='completed' and dynamic.get('source_sha256')==digest(base):
@@ -929,13 +928,6 @@ def export_project(pid, delivery=False):
                         preview_rel=dynamic.get('preview')
                     else:
                         audit_native(base)
-                elif plan['strategy']!='static':
-                    dynamic=p.get('motion_export',{})
-                    if dynamic.get('status')!='completed' or dynamic.get('source_sha256')!=digest(base): raise ValueError('当前基础稿的动态导出尚未核验')
-                    chosen=dynamic['file']
-                    receipt=audit(safe(folder,chosen),plan)
-                    if receipt!=dynamic.get('audit'): raise ValueError('文件或逐页动态方案已改变，请重新核验')
-                    preview_rel=dynamic.get('preview')
                 else:
                     audit(base,{'accepted':True,'pages':[dict(page_index=i,motion_type='static') for i in range(p['pages'])]})
             for rel in (chosen,):
@@ -965,7 +957,7 @@ def delete_project(pid):
     pid=ident(pid)
     with project_lock(pid):
         p=project(pid)
-        if p.get('status') in ('running','analyzing','execution_interrupted') or pid in executor.PROCESSES or p.get('motion_pipeline',{}).get('status') in ('running','exporting') or p.get('motion_export',{}).get('status') in ('running','exporting') or any(t['status'] in motion.ACTIVE for t in motion.tasks(pid)):
+        if p.get('status') in ('running','analyzing','execution_interrupted') or pid in executor.PROCESSES or motion.busy(p):
             raise ValueError('请先停止或等待当前任务完成，再删除项目文件')
         executor.ensure_quiescent(pid)
         source=safe(PROJECTS,pid)
@@ -1026,13 +1018,13 @@ class Handler(BaseHTTPRequestHandler):
                 found = resolve_ppt_master()
                 self.send({'version':VERSION,'root':str(DATA),'ppt_master':str(found) if found else None,
                            'codex_available':bool(executor.capability()['available']),'max_upload_bytes':MAX_UPLOAD_BYTES,'max_unpacked_bytes':MAX_UNPACKED_BYTES}); return
-            if path == '/api/motion/environment':
-                self.send(motion.public_environment()); return
             if path.startswith('/api/motion/project/'):
                 pid=ident(path.rsplit('/',1)[-1])
-                self.send({'plan':motion.plan(pid),'tasks':motion.tasks(pid),'assets':motion.assets(pid),
-                           'export':project(pid).get('motion_export'),'pipeline':project(pid).get('motion_pipeline'),
-                           'planning':{'status':project(pid).get('status'),'error':project(pid).get('error')}}); return
+                p=project(pid)
+                self.send({'plan':motion.plan(pid),'export':p.get('motion_export'),
+                           'pipeline':p.get('motion_pipeline'),
+                           'planning':{'status':p.get('status'),'error':p.get('error')}})
+                return
             if path == '/api/progress':
                 self.send({'projects':[project(p.parent.name) for p in sorted(PROJECTS.glob('*/project.json'),key=lambda p:p.stat().st_mtime,reverse=True)], **executor.style_job_state()})
                 return
@@ -1109,25 +1101,12 @@ class Handler(BaseHTTPRequestHandler):
                 LIBRARY/'fonts', b['font'],
                 roles=b.get('roles'), traits=b.get('traits'), usable_override=b.get('usable_override'),
             )
-        if path == '/api/motion/start-service':
-            import motion_health
-            return motion_health.start_service()
-        if path == '/api/motion/config': return motion.configure({'enabled':b['enabled']})
         if path == '/api/motion/design':
             return motion.begin(ident(b['project']),b.get('instruction',''),b.get('page_index'),b.get('auto_execute',True))
         if path == '/api/motion/plan': return motion.save_plan(ident(b['project']),b)
-        if path == '/api/motion/start':
-            return motion.start(ident(b['project']),int(b['page_index']),b['first'],b['last'],b['prompt'])
-        if path == '/api/motion/cancel': return motion.cancel(ident(b['project']),ident(b['task']))
-        if path == '/api/motion/resume': return motion.resume(ident(b['project']),ident(b['task']))
         if path == '/api/motion/execute': return motion.execute_plan(ident(b['project']))
-        if path == '/api/motion/cancel-plan': return motion.cancel_plan(ident(b['project']))
         if path == '/api/motion/plan-job':
             return create_job(ident(b['project']),'motion')
-        if path == '/api/motion/retry':
-            t=next(t for t in motion.tasks(ident(b['project'])) if t['id']==ident(b['task']))
-            if t['status'] not in ('failed','cancelled'): raise ValueError('未确认结束的任务请先恢复查询或取消')
-            return motion.start(b['project'],t['page_index'],t['first'],t['last'],t['prompt'])
         if path == '/api/motion/export':
             import motion_export
             return motion_export.start(ident(b['project']),b.get('source'))
@@ -1210,7 +1189,7 @@ class Handler(BaseHTTPRequestHandler):
         if path == '/api/project':
             if b.get('output_format', 'pptx') != 'pptx':
                 raise ValueError('PPTX 导入入口只接收 PPTX 生成任务')
-            return upload_project(b['name'],base64.b64decode(b['data'],validate=True),b['style'],b.get('motion_strategy','native'),b.get('allow_comfyui',False))
+            return upload_project(b['name'],base64.b64decode(b['data'],validate=True),b['style'],b.get('motion_strategy','native'))
         if path == '/api/import-local':
             src = Path(b['path']).expanduser().resolve(strict=True)
             if src.suffix.lower() != '.pptx' or not src.is_file():
@@ -1225,7 +1204,7 @@ class Handler(BaseHTTPRequestHandler):
                     if existing.get('source_sha256') == sha:
                         return {**existing, 'reused': True}
             sid = b.get('style') or all_styles()[0]['id']
-            return {**upload_project(src.name, raw, sid, b.get('motion_strategy', 'native'), b.get('allow_comfyui', False)), 'reused': False}
+            return {**upload_project(src.name, raw, sid, b.get('motion_strategy', 'native')), 'reused': False}
         if path == '/api/design-options':
             return save_design(b['project'], b)
         if path == '/api/start-design':

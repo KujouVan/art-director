@@ -56,9 +56,9 @@ python scripts/font_library.py check <字体id> '实际标题与正文'
 
 字体文件已入库不代表已安装进 Windows。执行者使用前需确认 PowerPoint 可调用实际字体，检查全部文字缺字并实际渲染；缺字应换字体/合理分配中英字体，不把正文转成图片掩盖问题。库不会自动批量安装或修改系统字体，不自动把原始字体附带在公开插件包中。字体自带嵌入标志不能证明商业授权。当前字体库为本地资源接入，未声称全部 90 个字体均通过 PowerPoint 导出验收。
 
-## 动态设计扩展
+## PowerPoint 动态设计
 
-项目提供静态、原生动画、智能混合（默认）和 AI 动态视觉优先四种策略。Art Director 负责规划并准备首尾图，内部复用已有入场视频工作流，再交给 PPT 制作与导出链路。普通用户无需填写文件路径、上传工作流或配置节点。详细分工和尚待实际验收的边界见 [MOTION-INTEGRATION.md](MOTION-INTEGRATION.md)。当前为代码接入阶段，未宣称真实端到端验收完成。
+默认使用 PowerPoint 原生动画，也可选择静态设计。逐页方案可以保留静态页或安排原生对象动画。打开旧混合项目时使用原生策略，遇到不能直接复用的逐页安排需要重新确认。仅打开项目不会改写原稿。HTML 动效图集和现成视频素材使用独立的处理路径。
 
 ## 本地数据边界说明
 
@@ -66,13 +66,9 @@ python scripts/font_library.py check <字体id> '实际标题与正文'
 
 `PAD_PORT` 可改端口；`PAD_DATA` 可指定独立数据目录。服务中断后未完成导入会明确显示失败，已有文件保留。生产中的秘密不应写入图集描述或任务文档。
 
-## 图集刷新与动态适配边界
+## 图集刷新
 
 页面每 7 秒只读取项目和标注进度，不重新扫描图集。首次加载、资源操作及标注进度变化时刷新图集；扫描通过文件大小、纳秒修改时间与创建/变更时间识别变化，未变文件不重算散列，目录内容未变不回写。外部修改如刻意保持所有这些文件属性，需移除目录条目的 `_stat` 后重新扫描以强制核验。扫描与标注写回使用同一进程内锁；不支持多个服务进程共同写入同一数据目录。
-
-入场适配器限定为已验证的节点结构，散列与节点类型/输入字段均检查；它不是任意工作流导入器。首尾图以原格式逐字节复制，保留 ICC 和位深，旧任务的 first.png/last.png 仍兼容。最终模型如何读取颜色和位深属于生成后端能力，不保证输出与输入完全一致。
-
-服务启动可在内部配置指定 `service_python` 和 `service_root`，与视频检查使用的 `decoder` 分开。两项应成对设置；未设置时兼容原有 `.venv/Scripts/python.exe` 布局，不自动猜测其他安装路径。
 
 ## 制作任务重启恢复
 
@@ -83,7 +79,7 @@ python scripts/font_library.py check <字体id> '实际标题与正文'
 1. 安装 Python 和 Microsoft PowerPoint 桌面版，运行 `python -m pip install -r requirements.txt`。
 2. 按 PPT Master 上游 https://github.com/hugohe3/ppt-master 的说明安装 `ppt-master` Skill 到用户技能目录。此仓库不捆绑或替代 PPT Master。
 3. 在仓库根目录运行 `python scripts/install_skill.py`，安装随仓库维护的 `skills/ppt-art-director/`。已有不同版本时脚本会拒绝覆盖；核对后可显式加 `--replace` 更新对应文件。无需旧的 `legacy-skill-backup/`。
-4. 运行 `./start.ps1`。导入审查直接使用仓库内的 `skills/ppt-art-director/scripts/art_audit.py`；生成阶段仍需要 Codex CLI、已安装的技能和可用的 Image 工具。ComfyUI 不属于静态流程依赖。安装完成不代表模型制作链路通过验收。
+4. 运行 `./start.ps1`。导入审查直接使用仓库内的 `skills/ppt-art-director/scripts/art_audit.py`；生成阶段仍需要 Codex CLI、已安装的技能和可用的 Image 工具。安装完成不代表模型制作链路通过验收。
 
 ## 交付成品与本机工程归档
 
@@ -126,12 +122,12 @@ python scripts/font_library.py check <字体id> '实际标题与正文'
   - Antigravity 版通过 `scripts/install_skill.py upgrade --target antigravity` 安装为正式 Plugin `~/.gemini/config/plugins/ppt-art-director/`（内置原样 `ppt-master` v6.7.2 并经 `attribution_guard.py` 校验，自动清理旧散装 `~/.gemini/config/skills/ppt-art-director`），在聊天窗使用 Antigravity 内置 `image-generator`（Nano Banana）直驱并回写本地工作台，零 Codex 依赖。
   - 统一生命周期命令：`install / upgrade / doctor / uninstall`；`workbench.json` 同步记录 `edition` 与 `version`，启动时校验版本漂移。
 - **统一后端质量门禁与多路径探测**：
-  - `app.py` 与 `scripts/check_environment.py` 已解除对 `~/.codex/skills/ppt-master` 的硬编码，改为按 `PAD_PPT_MASTER_DIR` → Plugin 内置 → `~/.gemini/config/skills/ppt-master` → `~/.codex/skills/ppt-master` 自动探测；`config/motion/motion.json` 同步解除 `.codex` 唯一路径假设。
+  - 工作台依次检查 `PAD_PPT_MASTER_DIR`、Antigravity 插件内置副本、`~/.gemini/config/skills/ppt-master`、`~/.codex/skills/ppt-master`。公开版还会检查仓库自带的 `vendor/ppt-master`。
   - `scripts/accept_output.py`（`/api/resume-render` 与 `/api/submit-review` 共用）在计算最终 SHA-256 与 PowerPoint 渲染前自动执行幂等的 `<a:ea>` 东亚字槽修复；`scripts/register_asset.py` 白名单已扩展支持 `antigravity_session` 与 `gemini_session`。
   - 已知边界：当 PPTX 文本 run 使用主题字体占位符（未写入显式字族）时，`<a:ea>` 修复无法自动推断目标展示字体，须由制作端写入显式字族。
 - **本地字体库与实战状态更新**：
   - 字体库已扩充至 **228 款已安装字体**（52 中 + 176 英），支持多用途 `roles` 标签、实画像素自检门禁（拦截 `HYPXiaoQHJF` 等空白异常字体）与 `scripts/font_library.py specimen` 原句实色试排。
-  - 双宿主（Antigravity Nano Banana 项目 `383e79084b69`、Codex `image_gen` 项目 `a8ecab83703b`）均已完成 3 页真实 PPTX 端到端闭环验收；8–12 页长篇对照实验与 ComfyUI 视频真机播放仍待后续专项封板。
+  - 双宿主（Antigravity Nano Banana 项目 `383e79084b69`、Codex `image_gen` 项目 `a8ecab83703b`）均已完成 3 页真实 PPTX 端到端闭环验收；8–12 页长篇对照实验仍待后续专项封板。
 
 
 ## v0.4.0 多轮自检优化、版本保优与圈选修改边界（2026-12-07）

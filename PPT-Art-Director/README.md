@@ -1,6 +1,6 @@
 # PPT Art Director 美术工作台（v0.4.0 双宿主插件 · 正式收口版）
 
-本目录（`<仓库目录>\PPT-Art-Director`）是本地共享底座，唯一存放风格图集、本地字体库、动态配置、渲染/修复脚本与重设计项目档案；通过统一插件管理器分别装配 **Codex Skill 版** 与 **Antigravity（Gemini）正式 Plugin 版**，双端平等并存、同库互通。
+本目录（`<仓库目录>\PPT-Art-Director`）是本地共享底座，唯一存放风格图集、本地字体库、渲染/修复脚本与重设计项目档案；通过统一插件管理器分别装配 **Codex Skill 版** 与 **Antigravity（Gemini）正式 Plugin 版**，双端平等并存、同库互通。
 
 核心闭环已全部实机验收：**默认 `native` PowerPoint 原生分层动画 + 跨页 Morph 与 `<p:timing>` 硬门禁**、**4～5 层真实已安装字体编排与 `+mj/+mn`/GDI 真名/`<a:ea>` 自动修复**、**可配置多轮打分自检优化（0～3 轮）**、**历史版本保优归档与切换**、**审稿灯箱「编辑本页」单页可视化编辑器**以及**圈选修改与未选页零变动保护**。
 
@@ -72,7 +72,7 @@ python -X utf8 scripts/install_skill.py uninstall --target antigravity
 - `library/mrfz/` & `library/endfield/` & `library/style-packs/`：精选横版风格参考图库与知识包
 - `library/fonts/`：228 款已安装到本地的字体库（支持缺字检测、实画像素门禁、原句试排、主题占位与 GDI 真名还原及 `<a:ea>` 修复）
 - `styles/`：内置与自定义视觉风格规则（本机精选参考图保存在本地 `styles/*/references/`，不纳入 Git 仓库体积）
-- `config/motion/`：可选实验扩展——ComfyUI AI 动态视觉配置与工作流（非主版本交付前置项，详见 [MOTION-INTEGRATION.md](MOTION-INTEGRATION.md)）
+- PPT 动态设计默认使用 PowerPoint 原生动画，也可选择静态设计。旧混合项目按原生动画打开，已有成品会保留。
 - `docs/dual-host-contract-v0.3.md`：双宿主架构与 HTTP/CLI 接口契约
 
 详细验收记录与安全边界见 [TEST-REPORT.md](TEST-REPORT.md) 与 [docs/acceptance-boundaries.md](docs/acceptance-boundaries.md)。

@@ -52,8 +52,6 @@ def _check_native_animation(inventory, strategy):
         )
     if required and missing_pages:
         warnings.append(f'以下页面未写入页内对象动画（允许有意留静，请在放映中确认）：第 {", ".join(str(x) for x in missing_pages)} 页')
-    elif eff_strategy in ('hybrid', 'comfyui_first') and total_effects == 0:
-        warnings.append('当前底座尚未写入原生对象动画，后续动态导出或精修阶段需补齐')
     return {
         'strategy': eff_strategy or 'unspecified',
         'required': required,
@@ -118,7 +116,9 @@ def accept(pid, filename, review_path=None, host=None, image_engine=None, round_
     inventory = json.loads(result.stdout)
     if len(inventory['pages']) != p['pages']:
         raise ValueError('输出页数改变，需明确授权后单独处理')
-    eff_strategy = (req.get('motion') or {}).get('strategy') or p.get('motion_strategy') or ''
+    eff_strategy = (req.get('motion') or {}).get('strategy')
+    if eff_strategy not in app.motion.STRATEGIES:
+        eff_strategy = p.get('motion_strategy') or ''
     native_animation_check = _check_native_animation(inventory, eff_strategy)
 
     digest = hashlib.sha256(path.read_bytes()).hexdigest()

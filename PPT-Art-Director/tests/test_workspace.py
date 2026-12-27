@@ -644,23 +644,6 @@ class DualHostWorkspaceTests(unittest.TestCase):
                 self.assertEqual(Path(data['ppt_master']), master)
                 self.assertIs(data['codex_available'], bool(exe))
 
-    def test_motion_workspace_override_and_discovery(self):
-        import os
-        from unittest.mock import patch
-        home = app.DATA/'home'
-        default = home/'.codex/skills/comfyui-manager/workspace'
-        override = app.DATA/'override'
-        default.mkdir(parents=True)
-        override.mkdir()
-        config = app.DATA/'motion.json'
-        with patch.object(Path, 'home', return_value=home), patch.dict(os.environ, PAD_MOTION_CONFIG=str(config)):
-            os.environ.pop('PAD_COMFYUI_WORKSPACE', None)
-            app.write_json(config, {'workspace': ''})
-            self.assertEqual(Path(app.motion.config()['workspace']), default)
-            app.write_json(config, {'workspace': str(default)})
-            os.environ['PAD_COMFYUI_WORKSPACE'] = str(override)
-            self.assertEqual(Path(app.motion.config()['workspace']), override)
-
     @staticmethod
     def sha(path):
         import hashlib

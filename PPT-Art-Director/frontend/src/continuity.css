@@ -1,0 +1,139 @@
+/* Workbench surfaces backed by existing Python and DOM handlers.
+   Keep other tools and ?classic=1 independent of the new theme. */
+.ad-ready main:has(> #project-panel.inspecting:not([hidden])) {
+  background:var(--bg);color:var(--text);
+  margin-left:var(--rail);width:auto;min-height:calc(100dvh - var(--head));padding:0;
+}
+.ad-ready #project-panel.inspecting {
+  --display:var(--ad-face);--ink:var(--text);--muted:var(--sub);--blue:var(--accent);--pale:var(--tint);
+  padding:0 var(--pad) 95px;min-width:0;font:450 14px/1.55 var(--ad-face);
+  color:var(--text);background:var(--bg)
+}
+.ad-ready .inspecting .folio-banner {display:none}
+.ad-ready .inspecting .folio-back {
+  margin:24px 0;padding:8px;border-radius:3px;color:var(--soft);
+}
+.ad-ready .inspecting .folio-back:hover {background:var(--lift);color:var(--text)}
+.ad-ready .inspecting .folio-data {
+  border:1px solid var(--thin);background:var(--side);border-radius:3px;
+  min-width:0;padding:clamp(16px,2.1vw,36px);
+}
+.ad-ready .inspecting #projects .selected-project[data-play] .folio-cover {
+  border-radius:3px;margin:0;box-shadow:0 5px 24px #0001;
+}
+.ad-ready #projects .selected-project .folio-data h2 {
+  color:var(--text);line-height:1.35;letter-spacing:-.03em;
+}
+.ad-ready .inspecting .folio-data h2 small {color:var(--sub)}
+.ad-ready .inspecting .folio-data .muted {color:var(--sub)}
+.ad-ready .inspecting .folio-data :is(.studio-status,.generation-status) {color:var(--accent)}
+.ad-ready .inspecting .folio-data .studio-error {color:var(--red)}
+.ad-ready .inspecting .folio-data .project-menu summary,
+.ad-ready .inspecting .folio-data :is(.actions,.covers,.studio-covers) > :is(button,a) {
+  border-radius:3px;border:1px solid var(--edge);color:var(--text);background:var(--lift);
+}
+.ad-ready .inspecting .folio-data :is(.actions,.covers) > :is(button,a):hover {background:var(--hover)}
+.ad-ready .inspecting .folio-data .actions > .primary,
+.ad-ready .inspecting .folio-data .studio-covers .primary {
+  color:#fff;border-color:transparent;background:var(--solid);border-radius:3px;
+}
+.ad-ready .inspecting .folio-data .actions > .primary:hover {background:var(--solid-hover)}
+.ad-ready .inspecting .folio-data :is(.actions,.covers) > button:disabled {opacity:.6}
+.ad-ready .inspecting .folio-data .output-badge {border-radius:3px;letter-spacing:.025em}
+.ad-ready .inspecting #projects [data-output-format=html] .output-badge {background:var(--tint);color:var(--accent)}
+.ad-ready .inspecting .folio-data .source-badge {color:var(--soft);border-color:var(--edge)}
+.ad-ready .inspecting .folio-data .slides {margin:16px 0 12px;padding-bottom:4px;scrollbar-width:thin}
+.ad-ready .inspecting .folio-data .slides img {border-radius:3px;border:1px solid var(--edge)}
+.ad-ready .inspecting .folio-data .version-strip {margin:15px 0;gap:8px}
+.ad-ready .inspecting .folio-data .version-pill {
+  background:var(--lift);color:var(--soft);border:1px solid var(--edge);border-radius:3px;padding:6px 11px;
+}
+.ad-ready .inspecting .folio-data .version-pill:hover {color:var(--text);background:var(--hover)}
+.ad-ready .inspecting .folio-data .version-pill.active {color:var(--accent);border-color:var(--accent);background:var(--tint)}
+.ad-ready .inspecting .folio-data .evidence-box {background:var(--bg);border-color:var(--edge);border-radius:3px}
+.ad-ready .inspecting .folio-data .evidence-head {flex-wrap:wrap}
+.ad-ready .inspecting .folio-data .cv-note {border-color:var(--edge)}
+.ad-ready .inspecting .folio-data .score-bar-track {background:var(--hover);border-radius:3px}
+.ad-ready .inspecting .folio-data > a {color:var(--accent)}
+.ad-ready .inspecting .folio-data :is(.version-pill,.evidence-details summary) {cursor:pointer}
+.ad-ready .inspecting .folio-data :is(pre,.score-summary) {color:#262736}
+.ad-ready .inspecting .folio-data :is(.score-pill,.badge-ok,.badge-warn) {border-radius:3px}
+.ad-ready .inspecting .folio-data .score-pill {background:var(--lift);border-color:var(--edge);color:var(--soft)}
+.ad-ready .inspecting .folio-data .badge-ok {background:#47cb9120;color:#48bf96;border-color:transparent}
+.ad-ready body:has(#ad-root[data-theme=light]) .inspecting .folio-data .badge-ok {color:#246044}
+.ad-ready .inspecting .folio-data .badge-warn {background:#fb865c1f;color:var(--red);border-color:transparent}
+.ad-ready .inspecting .folio-data .studio-first {border-radius:3px;overflow:hidden}
+
+/* The original radios, choices, and submission behavior remain native. */
+.ad-ready :is(#studio-create,#studio-chooser) {
+  --folio-blue:var(--solid);--blue:var(--accent);--ink:var(--text);
+  --muted:var(--sub);--folio-faint:var(--edge);--display:var(--ad-face);
+  background:var(--side);border:1px solid var(--edge);border-radius:3px;
+  color:var(--text);font-family:var(--ad-face);box-shadow:0 20px 100px #02041745;
+  color-scheme:dark;
+}
+.ad-ready body:has(#ad-root[data-theme=light]) :is(#studio-create,#studio-chooser) {
+  color-scheme:light;background:var(--bg)
+}
+.ad-ready :is(#studio-create,#studio-chooser)::backdrop {background:#0b0b148c;backdrop-filter:blur(6px)}
+.ad-ready :is(#studio-create,#studio-chooser) .studio-bar {
+  padding-block:15px;background:linear-gradient(90deg,var(--signal) 0 6px,transparent 6px),repeating-linear-gradient(125deg,transparent 0 4px,var(--thin) 4px 5px) 91% center/10% 40% no-repeat;border-bottom:1px solid var(--thin);color:var(--text);
+}
+.ad-ready :is(#studio-create,#studio-chooser) .studio-bar h2 {
+  font-size:21px;color:inherit;letter-spacing:-.03em;font-weight:680
+}
+.ad-ready #studio-create #studio-choice-name {color:var(--sub);border-color:var(--edge)}
+.ad-ready #studio-create #studio-close,.ad-ready #studio-chooser .studio-bar button {
+  color:var(--soft);background:var(--lift);border:0;border-radius:3px;
+}
+.ad-ready #studio-create #studio-close:hover,.ad-ready #studio-chooser .studio-bar button:hover {
+  color:var(--text);background:var(--hover);
+}
+.ad-ready #studio-create .output-targets legend {color:var(--soft)}
+.ad-ready #studio-create .output-targets strong {font-family:var(--ad-face);letter-spacing:-.04em;font-weight:660}
+.ad-ready #studio-create .output-targets small {color:var(--sub)}
+.ad-ready #studio-create .output-targets label,
+.ad-ready #studio-create:not(.has-target) .output-targets label {
+  color:var(--text);border-radius:3px;background:var(--lift);border-color:var(--edge);
+}
+.ad-ready #studio-create.has-target .target-visual {border-radius:3px}
+.ad-ready #studio-create .output-targets input {accent-color:var(--solid)}
+.ad-ready #studio-create legend {font-weight:550}
+.ad-ready #studio-create .output-targets label:is(:hover,:focus-within),
+.ad-ready #studio-create:not(.has-target) .output-targets label:is(:hover,:focus-within) {border-color:var(--accent)}
+.ad-ready #studio-create .output-targets label:has(input:checked) {background:var(--tint);border-color:var(--folio-blue)}
+.ad-ready #studio-create #studio-form :is(input:not([type=radio],[type=checkbox]),select,textarea) {
+  background:var(--bg);color:var(--text);border-color:var(--edge);border-radius:3px;font-family:var(--ad-face);
+}
+.ad-ready #studio-form :is(input,textarea)::placeholder {color:var(--sub)}
+.ad-ready #studio-form input::file-selector-button {color:var(--accent);background:var(--tint)}
+.ad-ready #studio-form :is(.studio-text,#open-existing-html) {color:var(--accent)}
+.ad-ready #studio-form :is(.studio-col p,#advanced-summary) {color:var(--sub)}
+.ad-ready #studio-form :is(#studio-error,#studio-unavailable) {color:var(--red)}
+.ad-ready #studio-form #style-direction {background:var(--tint);color:var(--soft);border-radius:3px}
+.ad-ready :is(#studio-create,#studio-chooser) .style-tile,
+.ad-ready #studio-form #strength-options button,
+.ad-ready #studio-form #local-motion-picks label {
+  background:var(--lift);color:var(--soft);border-color:var(--edge);border-radius:3px;
+}
+.ad-ready :is(#studio-create,#studio-chooser) .style-tile :is(.tile-auto,.style-preview,img) {border-radius:3px}
+.ad-ready :is(#studio-create,#studio-chooser) .style-tile:hover,
+.ad-ready #studio-form #strength-options button:hover {border-color:var(--accent)}
+.ad-ready :is(#studio-create,#studio-chooser) .style-tile[aria-pressed=true],
+.ad-ready #studio-form #strength-options button[aria-pressed=true],
+.ad-ready #studio-form #local-motion-picks label:has(:checked) {
+  color:var(--accent);border-color:var(--folio-blue);background:var(--tint)
+}
+.ad-ready #studio-form .studio-bottom {background:var(--side);color:var(--soft)}
+.ad-ready #studio-form .studio-bottom .primary {background:var(--signal);color:var(--on-signal);border:0;clip-path:var(--cut);padding-inline:21px}
+.ad-ready #studio-form .studio-bottom .primary:hover {background:var(--solid-hover);color:white}
+@media(max-width:730px) {
+  .ad-ready .inspecting .folio-back {margin:12px 0}
+  .ad-ready #project-panel.inspecting {padding-bottom:calc(32px + env(safe-area-inset-bottom))}
+  .ad-ready .inspecting #projects .selected-project .folio-data {padding:16px}
+  .ad-ready .inspecting .folio-data h2 {font-size:20px}
+  .ad-ready :is(#studio-create,#studio-chooser) {border-radius:3px}
+}
+@media(max-height:820px) {
+  .ad-ready :is(#studio-create,#studio-chooser) .studio-bar {padding-block:10px}
+}

@@ -1,6 +1,8 @@
 # Deck Art Director（Antigravity Plugin 版）
 
-本插件是 `Deck Art Director`（V4.7.4）的 **Antigravity（Gemini）专属正式插件版**，连接本机唯一主仓库 `{{SUITE_ROOT}}\Deck-Art-Director`，并只读复用 `{{SUITE_ROOT}}\PPT-Art-Director` 的平面美术风格与 228 款本地字体库。
+本插件是 `Deck Art Director`（V4.7.4）的 **Antigravity（Gemini）专属正式插件版**，连接本机唯一主仓库 `{{SUITE_ROOT}}\Deck-Art-Director`，并只读复用 `{{SUITE_ROOT}}\PPT-Art-Director` 的平面美术风格与本地字体库。
+
+在「我的项目」中点 HTML 封面放映，点标题查看详情。对可信的本地演示，打开项目菜单选「生成动态预览」或「更新动态预览」。预览缓存在工作台内，导出时不会随稿打包。
 
 ## 核心特点
 

@@ -507,15 +507,6 @@ dialog input[type="checkbox"] {
   width: auto;
   margin-right: 10px;
 }
-.motion-task {
-  padding: 16px 0;
-  border-top: 1px solid var(--line);
-}
-.motion-task video {
-  display: block;
-  width: 100%;
-  margin: 12px 0;
-}
 dialog button {
   margin: 5px 5px 5px 0;
 }
@@ -571,57 +562,6 @@ dialog button {
 #editor-body > p:first-child {
   margin-top: 0;
   line-height: 1.7;
-}
-.motion-summary {
-  padding: 18px 20px;
-  border-left: 4px solid var(--blue);
-  background: var(--pale);
-  line-height: 1.65;
-}
-.motion-summary b {
-  font-size: 18px;
-}
-.motion-summary p {
-  margin: 6px 0 0;
-}
-.capability-list {
-  margin-top: 24px;
-}
-.capability-row {
-  padding: 17px 0;
-  border-top: 1px solid var(--line);
-}
-.capability-heading {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  gap: 16px;
-}
-.capability-row p {
-  line-height: 1.65;
-  margin: 8px 0;
-  font-size: 13px;
-  overflow-wrap: anywhere;
-}
-.capability-badge {
-  font-size: 12px;
-  white-space: nowrap;
-  padding: 3px 9px;
-  background: #f0f2f5;
-  border-radius: 4px;
-}
-.capability-badge.ready {
-  color: #206849;
-  background: #e8f3ec;
-}
-.capability-badge.missing {
-  color: #9b303b;
-  background: #fbecee;
-}
-.capability-badge.waiting,
-.capability-badge.unverified {
-  color: #805b22;
-  background: #faf1dd;
 }
 @media (max-width: 600px) {
   #editor .dialog-heading {

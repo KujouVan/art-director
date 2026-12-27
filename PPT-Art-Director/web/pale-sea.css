@@ -484,94 +484,6 @@ select {
   flex: 1;
   min-width: 160px;
 }
-.motion-settings-layout {
-  display: grid;
-  grid-template-columns: 280px minmax(0, 1fr);
-  gap: 0;
-  border: 1px solid #7e83804d;
-}
-.motion-settings-rail {
-  padding: 180px 22px 22px;
-  background:
-    linear-gradient(180deg, #080b161a, #080b16eb 90%),
-    var(--art) 20% center/auto 100%;
-  color: white;
-  display: flex;
-  flex-direction: column;
-  justify-content: flex-end;
-}
-.motion-settings-rail .motion-summary {
-  background: transparent;
-  border: 0;
-  padding: 0;
-  color: white;
-}
-.motion-settings-rail .motion-summary b {
-  font: 700 33px/1.25 var(--display);
-  display: block;
-  max-width: 210px;
-}
-.motion-settings-rail .motion-summary p {
-  font-size: 12px;
-  color: #ececf4;
-  margin-top: 16px;
-  line-height: 1.8;
-}
-.motion-settings-rail .actions {
-  flex-wrap: wrap;
-  gap: 8px;
-  margin-top: 20px;
-}
-.motion-settings-rail button {
-  font-size: 12px;
-  background: #151720bb;
-  color: white;
-  border-color: #dadbe788;
-  margin: 0;
-  padding: 10px;
-}
-.motion-settings .capability-list {
-  margin: 0;
-  padding: 8px 24px;
-  background: #f8f8f1be;
-}
-.capability-row {
-  padding: 14px 0;
-  border-color: #83899255;
-}
-.capability-row:first-child {
-  border-top: 0;
-}
-.capability-heading > b {
-  font-size: 15px;
-}
-.capability-row p {
-  font-size: 12px;
-  margin: 6px 0 0;
-}
-.capability-row p.muted {
-  color: #65686c;
-}
-.capability-badge {
-  background: #e4e5e1;
-  border-radius: 0;
-  font-weight: 600;
-}
-.capability-badge.ready {
-  color: #2828d9;
-  background: #e2e2fc;
-}
-.capability-badge.missing {
-  color: #9d2439;
-  background: #f7dce1;
-}
-.motion-download {
-  padding-top: 16px;
-  border-top: 1px solid #8d939466;
-}
-.motion-intro {
-  line-height: 1.8;
-}
 #toast {
   border-radius: 0;
   background: #17182cf5;
@@ -633,15 +545,6 @@ select {
   }
   .heading > div:first-child {
     max-width: 65%;
-  }
-  .motion-settings-layout {
-    grid-template-columns: 210px minmax(0, 1fr);
-  }
-  .motion-settings-rail {
-    padding: 120px 18px 20px;
-  }
-  .motion-settings-rail .motion-summary b {
-    font-size: 27px;
   }
 }
 @media (max-width: 700px) {
@@ -758,19 +661,6 @@ select {
   .project .actions button {
     font-size: 12px;
   }
-  .motion-settings-layout {
-    display: block;
-  }
-  .motion-settings-rail {
-    padding: 24px;
-  }
-  .motion-settings-rail .motion-summary b {
-    max-width: none;
-    font-size: 28px;
-  }
-  .motion-settings-rail .actions {
-    margin-top: 12px;
-  }
   #editor .dialog-heading {
     padding: 18px;
     min-height: 82px;
@@ -780,15 +670,6 @@ select {
   }
   #editor-body {
     padding: 18px;
-  }
-  .motion-settings .capability-list {
-    padding: 8px 16px;
-  }
-  .capability-heading {
-    gap: 8px;
-  }
-  .capability-heading > b {
-    font-size: 14px;
   }
 }
 @media (prefers-reduced-motion: reduce) {
@@ -824,20 +705,6 @@ select {
   }
   .aside-title button {
     padding-inline: 7px;
-  }
-}
-.motion-settings-rail {
-  position: sticky;
-  top: 0;
-  align-self: start;
-  min-height: 500px;
-  padding-top: 160px;
-}
-@media (max-width: 700px) {
-  .motion-settings-rail {
-    position: static;
-    min-height: 0;
-    padding: 24px;
   }
 }
 .heading p:last-child {

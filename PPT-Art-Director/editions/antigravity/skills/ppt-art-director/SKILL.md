@@ -33,6 +33,8 @@ for ($n = $start; $n -le $end; $n++) { '{0}/{1}  {2}' -f $n, $lines.Length, $lin
 
 ### 统一美术工作台交接（`http://127.0.0.1:8765/#new` & `#motion` · `studio-projects`）
 
+PPTX 的「动态设计」默认采用 PowerPoint 原生动画（`native`），用户选择静态设计（`static`）时保持静态。旧混合项目按原生动画打开。若 `plan.needs_review` 为真，在「我的项目」的项目菜单里打开「动态设计」，请用户核对标记的页面并保存策略，保留已有成品。
+
 当用户从统一工作台复制来任务指令时，先核对任务类型：
 - 若为 `motion-studies/<id>/学习任务.md`（来自工作台「动效图集 → 学习记录」）：改按 `deck-art-director` 独立学习规则，仅用 `read_file` 看该目录 12 帧拼图并写 `分析.md`，不改动任何项目或技能；
 - 若为 `studio-projects/w-*/work/task.md`：先读同目录 `brief.json` 确认 `output_format`：

@@ -3,6 +3,8 @@ let designDraft = null,
 function showPage(page) {
   if (page !== "atlas" && location.hash.startsWith("#motion")) history.replaceState(null,"",location.pathname+location.search);
   window.motionAtlas?.visibility(page === "atlas");
+  if (page !== "project") window.portfolio?.stop();
+  if (page !== "project" && location.hash === "#projects") history.replaceState(null, "", location.pathname + location.search);
   window.scrollTo(0, 0);
   for (const id of ["library", "atlas", "project", "design", "font"])
     $("#" + id + "-panel").hidden = id !== page;
@@ -20,15 +22,15 @@ $("#library-tab").onclick = () => showPage("library");
 $("#project-tab").onclick = async () => {
   window.designProject = null;
   showPage("project");
-  await refresh();
+  try { await refresh(); }
+  catch (e) {
+    window.portfolio?.loaded("ppt", e.message);
+    if (!document.documentElement.classList.contains("ad-ready")) toast(e.message);
+  }
 };
-$("#upload-ppt").onclick = () => $("#ppt-picker").click();
 const fontNav = button("字体库", () => openFonts());
 fontNav.id = "font-tab";
-document
-  .querySelector("header nav")
-  .insertBefore(fontNav, document.querySelector("header nav").lastElementChild);
-document.querySelector("header nav").lastElementChild.textContent = "扩展设置";
+document.querySelector("header nav").append(fontNav);
 function field(label, node) {
   const wrap = el("label", undefined, "design-field");
   wrap.append(el("span", label), node);
@@ -45,7 +47,7 @@ async function openDesign(p, keep = false) {
       body_font: p.design_options?.body_font?.id || "",
       cover_count: p.design_options?.cover_count || 1,
       notes: p.design_options?.notes || "",
-      motion_strategy: p.motion_strategy || "hybrid",
+      motion_strategy: p.motion_strategy || "native",
       optimize_rounds: p.design_options?.optimize_rounds ?? 1,
       target_score: p.design_options?.target_score ?? 85,
       force_all_rounds: !!p.design_options?.force_all_rounds,
@@ -395,7 +397,7 @@ async function openFonts(role = null) {
         body_font: p.design_options?.body_font?.id || "",
         cover_count: p.design_options?.cover_count || 1,
         notes: p.design_options?.notes || "",
-        motion_strategy: p.motion_strategy || "hybrid",
+        motion_strategy: p.motion_strategy || "native",
       };
     } else window.designProject = null;
     render();
@@ -720,6 +722,9 @@ async function openFonts(role = null) {
   render();
 }
 
+window.addEventListener("hashchange", () => {
+  if (location.hash === "#projects") $("#project-tab").click();
+});
 if (location.hash === "#projects") {
   showPage("project");
   window.addEventListener("load", () => window.scrollTo(0, 0), { once: true });

@@ -97,5 +97,3 @@ python "$PM/scripts/source_to_md/ppt_to_md.py" $ActualExportPath -o "$NewWorkspa
 ## 验证边界
 
 先通过 PPT Master checker、export postflight，再在 Windows PowerPoint 打开输出并导出页图，检查每页；仅关闭由本次自动化打开的文档，不关闭用户已有窗口。原生对象可由 OOXML 摘要辅助核验。数值/引文核对对照源页语义进行，不能仅靠全局字符串存在判断。
-
-可选安装 `<用户配置的 ComfyUI CLI>` 和 `comfyui-manager`、`comfyui-animatool` Skill；未因目录存在就宣称视频可运行。MiniMax H3 节点、首尾帧参数和 MP4 嵌入均需另行实测，第一版不实现这些接口。

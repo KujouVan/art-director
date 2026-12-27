@@ -1,0 +1,186 @@
+/* Shared shell around the native libraries. They still own the selected style, drafts and fonts. */
+html.ad-ready body {background:var(--bg)}
+.ad-ready body > main {
+  --ink:var(--text);--muted:var(--sub);--line:var(--thin);--blue:var(--solid);
+  --folio-blue:var(--accent);--folio-faint:var(--thin);--folio-paper:var(--bg);--folio-ink:var(--text);
+  --display:var(--ad-face);--bar-height:var(--head);
+  font:450 14px/1.5 var(--ad-face);margin-left:var(--rail);width:auto;
+  min-height:calc(100dvh - var(--head));background:var(--bg);color:var(--text);
+}
+.ad-ready #ad-root[data-theme=dark] ~ main {color-scheme:dark}
+.ad-ready body > main > section:after {display:none}
+.ad-ready body > main :is(button,select,input,textarea) {accent-color:var(--accent)}
+.ad-ready body > main :focus-visible {outline-color:var(--accent)}
+.ad-ready main > :is(#atlas-panel,#font-panel,#design-panel) {padding:0 var(--pad) 50px;min-width:0;background:var(--bg)}
+.ad-ready main :is(.atlas-top,.heading) {
+  min-height:90px;color:var(--text);padding:18px 0;margin:0;gap:14px;
+}
+.ad-ready main .heading:before {display:none}
+.ad-ready main :is(.atlas-top,.heading) h1 {
+  color:var(--text);font:700 25px/1.36 var(--ad-face);text-shadow:none;letter-spacing:-.04em;margin:0;
+}
+.ad-ready main .heading p:last-child {
+  color:var(--sub);font-size:13px;margin-top:5px;background:none;padding:0;text-shadow:none;
+}
+.ad-ready main .heading .eyebrow {color:var(--accent)}
+.ad-ready main .heading>div:first-child {max-width:100%;min-width:0;overflow-wrap:anywhere}
+.ad-ready :is(#design-panel,#font-panel,#atlas-panel) :is(button:not(.primary),select,input:not([type=checkbox],[type=radio]),textarea),
+.ad-ready #art-rail :is(#new-style,.inbox button),.ad-ready #look-edit #look-more {
+  font-family:var(--ad-face);background:var(--lift);color:var(--soft);border:1px solid var(--edge);border-radius:3px;
+}
+.ad-ready :is(#design-panel,#font-panel,#atlas-panel) button:not(.primary):hover,
+.ad-ready #art-rail :is(#new-style,.inbox button):hover,.ad-ready #look-edit #look-more:hover {
+  background:var(--hover);color:var(--text);border-color:var(--accent)
+}
+.ad-ready :is(#design-panel,#font-panel,#atlas-panel) button.primary {background:var(--blue);border-color:var(--blue);border-radius:3px;color:#fff}
+.ad-ready :is(#design-panel,#font-panel,#atlas-panel) button:disabled {opacity:.55;cursor:not-allowed}
+
+/* The selected library keeps the same visual hierarchy as the recent slide. */
+.ad-ready main :is(.heading,.atlas-top) h1,
+.ad-ready #library-panel #style-name {font-family:var(--ad-display);font-weight:550}
+.ad-ready #ad-root[data-theme=dark] ~ main :is(.heading,.atlas-top) h1,
+.ad-ready #ad-root[data-theme=dark] ~ main #style-name {font-family:var(--ad-song);font-weight:700}
+.ad-ready #library-panel #use-style {background:var(--signal);color:var(--on-signal);border:0;clip-path:var(--cut)}
+.ad-ready #library-panel #use-style:hover {filter:brightness(1.08)}
+.ad-ready #library-panel #look-filters button[aria-pressed=true] {box-shadow:inset 0 -4px var(--signal)}
+.ad-ready #art-rail .style-choice.active {box-shadow:inset 3px 0 var(--signal)}
+.ad-ready #atlas-modes button[aria-pressed=true] {box-shadow:inset 0 -3px var(--signal)}
+.ad-ready #library-panel .lookbook {box-shadow:inset 6px 0 var(--signal)}
+.ad-ready #look-prints img {transition:transform .5s cubic-bezier(.26,.76,.32,1)}
+@media(hover:hover) and (prefers-reduced-motion:no-preference) {
+  .ad-ready .lookbook:hover #look-prints img:last-child {transform:translate(-28%,0) rotate(-7deg)}
+  .ad-ready .lookbook:hover #look-prints img:nth-last-child(2) {transform:translate(16%,6%) rotate(10deg)}
+}
+/* Styles */
+.ad-ready main > #art-rail {background:var(--bg);border-color:var(--thin);scrollbar-color:var(--edge) transparent}
+.ad-ready #art-rail .aside-title {background:var(--bg);padding-top:25px;padding-bottom:19px}
+.ad-ready main #art-rail h1 {font:700 21px/1.4 var(--ad-face);letter-spacing:-.03em}
+.ad-ready #art-rail .style-choice {color:var(--soft);border-radius:3px}
+.ad-ready #art-rail .style-choice small,.ad-ready #art-rail .inbox summary {color:var(--sub)}
+.ad-ready #art-rail .style-choice .style-preview {border-radius:3px}
+.ad-ready #art-rail .style-choice:hover {background:var(--lift)}
+.ad-ready #art-rail .style-choice.active {background:var(--tint)!important;color:var(--accent)!important}
+.ad-ready #art-rail .style-choice.active small {color:var(--accent)}
+.ad-ready main > #library-panel {--wall-gap:clamp(18px,2.2vw,46px);background:var(--bg)}
+.ad-ready .lookbook {
+  margin:var(--wall-gap) 0 7px;background:#111923;
+  border-radius:3px;padding:27px clamp(21px,2.4vw,50px);
+}
+.ad-ready #look-prints {width:100%;right:0;perspective:none}
+.ad-ready #look-prints img {
+  width:32%;top:0;bottom:0;right:3%;transform:translate(-21%,2%) rotate(-5deg);
+  border:2px solid #ffffffb8;border-radius:3px;box-shadow:2px 8px 36px #0006;
+}
+.ad-ready #look-prints img:nth-last-child(2) {transform:translate(14%,6%) rotate(8deg);filter:brightness(.75)}
+.ad-ready #look-prints img:nth-last-child(3) {
+  width:100%;height:100%;inset:0;transform:scale(1.3);
+  filter:saturate(1.3) blur(40px) brightness(.47);
+  mask-image:linear-gradient(90deg,transparent,#0004 41%,#000 90%);
+}
+.ad-ready #library-panel #style-name {letter-spacing:-.025em;font-size:clamp(21px,2.1vw,36px)}
+.ad-ready #library-panel .look-actions button,.ad-ready #look-edit button {border-radius:3px}
+.ad-ready #library-panel #rules-button:hover {color:#191827}
+.ad-ready #library-panel .look-search {border-radius:3px;background:var(--side);border-color:var(--edge)}
+.ad-ready #library-panel .look-search:focus-within {border-color:var(--accent)}
+.ad-ready #library-panel :is(#search,#search-button) {color:var(--soft)}
+.ad-ready #library-panel #look-filters :is(button,select) {color:var(--sub)}
+.ad-ready #look-types select option {background:var(--menu);color:var(--text)}
+.ad-ready #library-panel #look-filters :is(button:hover,button[aria-pressed=true],.look-current) {color:var(--accent)}
+.ad-ready #gallery .reference img {border-radius:3px;background:var(--lift)}
+.ad-ready #gallery .reference b {font:560 13px/1.5 var(--ad-face);color:var(--text)}
+.ad-ready #gallery .reference small,.ad-ready #library-panel :is(.footnote,#stats) {color:var(--sub)}
+.ad-ready #gallery .empty {border-color:var(--edge);border-radius:3px;background:var(--side)}
+.ad-ready #gallery .reference:hover img {outline-color:var(--accent)}
+/* Motion lab */
+.ad-ready #atlas-panel .atlas-top {gap:clamp(12px,2vw,32px)}
+.ad-ready #atlas-modes {gap:4px}
+.ad-ready #atlas-panel iframe:not([data-themed]) {visibility:hidden}
+.ad-ready #atlas-panel .atlas-page:has(> iframe[src]:not([data-themed])) {
+  background:linear-gradient(90deg,transparent,var(--signal),transparent) 50% 20px / 168px 3px no-repeat
+}
+@media(prefers-reduced-motion:no-preference) {
+  .ad-ready #atlas-panel iframe[data-themed] {animation:ad-lab .19s ease-out}
+}
+@keyframes ad-lab {from{opacity:0}}
+.ad-ready #atlas-panel #atlas-modes button {
+  padding:8px 13px;color:var(--soft);font-size:13px;border:0;background:none;border-radius:3px;
+}
+.ad-ready #atlas-panel #atlas-modes button:hover {background:var(--lift)}
+.ad-ready #atlas-panel #atlas-modes button[aria-pressed=true] {color:var(--accent);background:var(--tint)}
+.ad-ready #atlas-demo {color:var(--accent);font-size:13px}
+.ad-ready #atlas-panel :is(.atlas-heading p,#atlas-status,#study-list p,.atlas-actions span,#study-list small) {color:var(--sub)}
+.ad-ready #atlas-panel :is(#atlas-results,#study-list) article {background:var(--side);border-color:var(--thin);border-radius:3px}
+.ad-ready #atlas-panel #atlas-results small {color:var(--accent)}
+.ad-ready #atlas-panel #atlas-results .atlas-play {border-radius:50%;background:#10101691;color:white}
+.ad-ready #atlas-panel #study-detail {background:var(--side);border:1px solid var(--edge);color:var(--text);border-radius:3px}
+/* Local type specimens and classic PPT design */
+.ad-ready #font-panel .toolbar {padding:0;background:none;display:flex;flex-wrap:wrap;gap:12px;margin:8px 0 24px}
+.ad-ready #font-panel .toolbar > :is(input,select) {min-width:0;padding:10px;height:41px}
+.ad-ready #font-panel .toolbar input {flex:2 1 250px;max-width:none}
+.ad-ready #font-panel .toolbar select {flex:1 1 204px}
+.ad-ready #font-panel .font-tier-btn {background:var(--side);border-radius:3px}
+.ad-ready #font-panel .font-tier-btn.active {background:var(--tint)!important;color:var(--accent)!important;border-color:var(--accent)}
+.ad-ready #font-panel .font-tier-btn.active small {color:var(--soft)}
+.ad-ready #font-panel .font-scene-tabs {margin:15px 0}
+.ad-ready #font-panel .font-scene-pill {border-radius:3px}
+.ad-ready #font-panel .font-scene-pill.active {background:var(--text)!important;border-color:var(--text);color:var(--bg)!important}
+.ad-ready #font-panel .font-grid {gap:18px}
+.ad-ready #font-panel .font-card {
+  display:flex;flex-flow:row wrap;align-content:flex-start;gap:0 6px;padding:16px;
+  border-radius:3px;border:1px solid var(--thin);background:var(--side)
+}
+.ad-ready #font-panel .font-card > :not(button) {flex:0 0 100%;min-width:0;max-width:100%}
+.ad-ready #font-panel .font-card h3 {font-size:16px;min-height:0;color:var(--text)}
+.ad-ready #font-panel .font-card img {border-radius:3px;margin-bottom:9px;background:#edf2ef}
+.ad-ready #font-panel .font-card p {margin:6px 0;font-size:12px;color:var(--sub)}
+.ad-ready #font-panel .font-card-warn {opacity:1}
+.ad-ready #font-panel .font-card .font-warn-note {color:var(--red);background:#f7734412;border-left-color:currentColor;border-radius:4px}
+.ad-ready #font-panel .font-card button {padding:7px 9px;font-size:12px}
+.ad-ready #font-panel .font-card button:disabled {color:var(--sub);opacity:.8;cursor:default}
+.ad-ready #font-panel .font-card button:last-child:not(:disabled) {color:var(--accent)}
+.ad-ready #design-panel :is(.muted,.footnote,small) {color:var(--sub)}
+.ad-ready #design-panel .actions {display:flex;flex-wrap:wrap;gap:8px}
+.ad-ready #design-panel .design-summary img {border-radius:3px}
+.ad-ready #design-panel .design-style img {height:auto;aspect-ratio:16/9}
+.ad-ready #font-panel .font-card-chips span {border-radius:3px;font-weight:550}
+.ad-ready #font-panel .chip-role {color:var(--accent);background:var(--tint)}
+.ad-ready #font-panel .chip-trait {color:var(--soft);background:var(--lift);border-color:var(--edge)}
+.ad-ready #font-panel .font-lang-switch {max-width:100%;flex-wrap:wrap}
+.ad-ready #design-panel :is(.design-summary,.design-form) {min-width:0;background:var(--side);border:1px solid var(--thin);border-radius:3px}
+.ad-ready #design-panel :is(.design-style.selected,.design-mode.active) {background:var(--tint);outline:2px solid var(--accent)}
+.ad-ready #design-panel .save-status {color:var(--accent)}
+.ad-ready #design-panel .design-style {min-width:0;overflow-wrap:anywhere}
+@media(max-width:1350px) {
+  .ad-ready #atlas-modes button span {display:none}
+  .ad-ready #library-panel .gallery {grid-template-columns:repeat(2,minmax(0,1fr))}
+  .ad-ready #look-filters,.ad-ready #look-types {gap:12px}
+  .ad-ready #library-panel .look-text {width:56%}
+  .ad-ready #library-panel .look-actions button {padding-inline:11px}
+}
+@media(max-width:1200px) {
+  .ad-ready #atlas-modes {order:3;width:100%}
+  .ad-ready #font-panel .font-grid {grid-template-columns:repeat(2,minmax(0,1fr))}
+  .ad-ready .design-layout {grid-template-columns:1fr}
+  .ad-ready .design-summary {position:static}
+}
+@media(max-width:930px) {
+  .ad-ready #library-panel .look-text {width:100%}
+  .ad-ready #library-panel #look-prints {display:none}
+  .ad-ready #library-panel .lookbook {padding:18px 19px}
+  .ad-ready #font-panel .font-tier-bar {grid-template-columns:1fr}
+}
+@media(max-width:730px) {
+  .ad-ready main > :is(#font-panel,#library-panel,#design-panel,#atlas-panel) {padding-bottom:calc(32px + env(safe-area-inset-bottom))}
+  .ad-ready main .heading {align-items:start;gap:10px;flex-wrap:wrap}
+  .ad-ready #art-rail .aside-title {padding-block:15px}
+  .ad-ready #font-panel .font-tier-bar {gap:7px}
+  .ad-ready #font-panel .font-tier-btn {padding:12px}
+  .ad-ready #font-panel .toolbar {gap:7px}
+  .ad-ready #atlas-panel .atlas-top h1,.ad-ready main .heading h1 {font-size:21px}
+  .ad-ready #atlas-panel #atlas-modes button {padding:7px 8px;font-size:12px}
+}
+@media(max-width:540px) {
+  .ad-ready #font-panel .font-grid {grid-template-columns:1fr}
+  .ad-ready #font-panel .font-scene-pill {padding:6px 8px;font-size:12px}
+  .ad-ready #atlas-panel #atlas-modes button {padding-inline:5px}
+}

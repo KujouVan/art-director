@@ -376,9 +376,7 @@ def edit_slide(route, body):
         raise ValueError('项目已有更新。请保留本次文字，重新打开当前版本后再编辑。')
     if saving:
         app.executor.ensure_quiescent(pid)
-        if (project.get('motion_pipeline', {}).get('status') in ('running', 'exporting')
-                or project.get('motion_export', {}).get('status') in ('running', 'exporting')
-                or any(t['status'] in app.motion.ACTIVE for t in app.motion.tasks(pid))):
+        if app.motion.busy(project):
             raise ValueError('动态任务正在写入，请稍后保存')
     with tempfile.TemporaryDirectory(dir=source.parent.parent, prefix='.slide-edit-') as temp:
         edited = Path(temp) / 'edit.pptx'

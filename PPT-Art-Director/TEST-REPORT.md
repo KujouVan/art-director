@@ -89,7 +89,7 @@
 ### 4. 本轮实测发现的边界与未封板项
 - **主题占位符字体边界**：Codex 实测确认，若 PPT Master 导出中文 run 时使用主题占位符（如 `+mj-ea`/`+mn-ea`）而非显式字族名，`<a:ea>` 修复门禁无法推断原意图字体；制作端为中文 run 写入显式字族并移除主题占位后，门禁即可准确补齐 `<a:ea>`。
 - **远端生图临时限流边界**：Antigravity 内置 Nano Banana 遇服务端临时 `HTTP 503` 时须明确提示或有限重试，严禁静默降级或伪造生图。
-- **尚未封板项（非本轮阻断）**：8–12 页长篇正式对照实验（`fd2ef5d95de7`）、ComfyUI 动态视频真机嵌入播放验收、`library/fonts/overrides.json` 个人偏好字表配置，以及远端 GitHub Actions CI（当前仅为本地 Git 仓库）。
+- **尚未封板项（非本轮阻断）**：8–12 页长篇正式对照实验（`fd2ef5d95de7`）、`library/fonts/overrides.json` 个人偏好字表配置，以及远端 GitHub Actions CI（当前仅为本地 Git 仓库）。
 
 
 ## 2026-12-07 v0.4.0 多轮打分自检优化、历史版本切换与灯箱圈选修改验收
@@ -115,7 +115,7 @@
 ## 2026-12-14 v0.4.0 收口封版验收（路径迁移、字体真名还原、原生动画门禁与单页可视化编辑）
 
 ### 1. 仓库迁移、自动化测试与双宿主同步
-- 共享底座已完整迁移至 `<仓库目录>\PPT-Art-Director`（含中文路径兼容实测），双宿主 `workbench.json`、项目档案与动态配置均已更新；本机 `styles/*/references/` 92.3 MB 精选参考图库保留在磁盘未写入 Git。
+- 共享底座已完整迁移至 `<仓库目录>\PPT-Art-Director`（含中文路径兼容实测），双宿主 `workbench.json`和项目档案均已更新；本机 `styles/*/references/` 92.3 MB 精选参考图库保留在磁盘未写入 Git。
 - `python -X utf8 -m unittest discover -s tests`：**89/89 全部通过**（含修复 `tests/test_workspace.py` 中 3 项内置参考图下标断言、新增 `tests/test_slide_editor.py` 6 项单页可视化编辑测试，以及 `tests/test_quality_rounds.py` 新增原生动画门禁与 `native` 策略直出交付核验测试）。
 - `node --check web/app.js web/design.js web/motion.js web/slide-editor.js`：前端语法 0 报错。
 - `python -X utf8 scripts/install_skill.py upgrade --target all && doctor --target all`：Codex Skill（`0.4.0`）与 Antigravity Plugin（`0.4.0`）全部同步并通过体检，核心 `SKILL.md`、`art_audit.py`、`pad_cli.py` 与仓库逐文件 SHA-256 一致。
@@ -144,4 +144,3 @@
 
 ### 5. 明确划定的当前边界（非主版本阻断项）
 - **PowerPoint 动态放映节奏**：XML `<p:timing>` 门禁与静态实渲染 PNG 均已通过，但最终动态放映的视觉流畅度仍须由用户在 PowerPoint 按 `F5` 实机观看确认。
-- **ComfyUI AI 视频动态扩展**：保留为可选二期实验扩展（详见 `MOTION-INTEGRATION.md`），未列入当前 v0.4.0 主版本交付验收前置条件。

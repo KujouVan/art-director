@@ -1,5 +1,6 @@
 """Set up the public distribution. A host registration is always explicit."""
 import argparse
+import hashlib
 import importlib.util
 from pathlib import Path
 import shutil
@@ -10,6 +11,43 @@ ROOT = Path(__file__).resolve().parent
 PPT = ROOT / "PPT-Art-Director"
 DECK = ROOT / "Deck-Art-Director"
 PM = PPT / "vendor/ppt-master"
+
+# Fingerprints cover the HTML, runtime and assets of the three shipped examples.
+DEMO_PREVIEWS = {
+    "city-shade": "4b47d9568689451dc7a72a010fc2d49445ae18acc5930c50213a7d465b6df5ed",
+    "deep-sonar": "f9c22f840e3b3232666f9de3a5629e07976aaf7dc22d8b8f9919c1338f888212",
+    "quiet-hours": "01f39a04bbe3662467d452286ecdee0b33ee12081923f155661ead2b6ea7ad73",
+}
+
+
+def demo_digest(folder):
+    digest = hashlib.sha256()
+    for path in sorted(folder.rglob("*"), key=lambda p: p.relative_to(folder).as_posix()):
+        if not path.resolve().is_relative_to(folder):
+            return None
+        if path.is_file():
+            digest.update(path.relative_to(folder).as_posix().encode("utf-8") + b"\0")
+            digest.update(hashlib.sha256(path.read_bytes()).digest())
+    return digest.hexdigest()
+
+
+def install_demo_previews():
+    """Seed only unmodified examples. Never run a deck or replace a local preview."""
+    for slug, expected in DEMO_PREVIEWS.items():
+        folder = DECK / "decks" / slug
+        source = ROOT / "docs/demo-previews" / slug
+        # Same local ID as art_studio.existing().
+        key = "d-" + hashlib.sha256(slug.encode()).hexdigest()[:16]
+        cache = PPT / "library/project-previews" / key
+        files = ("motion.webp", "cover.webp")
+        if cache.exists() or not all((source / name).is_file() for name in files):
+            continue
+        if folder.resolve() != folder or not cache.resolve().is_relative_to(PPT):
+            continue
+        if demo_digest(folder) == expected:
+            cache.mkdir(parents=True)
+            for name in files:
+                shutil.copyfile(source / name, cache / name)
 
 
 def run(script, *args):
@@ -25,6 +63,7 @@ def install():
     args = parser.parse_args()
     if not (PPT / "library/fonts/catalog.json").is_file():
         run(PPT / "scripts/font_library.py", "import", DECK / "decks/city-shade/assets/fonts")
+    install_demo_previews()
     if args.target == "workbench":
         print("本地工作台已准备好，未注册任何宿主。")
         return
