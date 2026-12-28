@@ -6,7 +6,7 @@ from urllib.parse import urlparse, unquote
 from PIL import Image
 import base64, hashlib, io, json, mimetypes, os, re, shutil, subprocess, sys, threading, time, uuid, zipfile
 import yaml
-from version import VERSION, MAX_UPLOAD_BYTES, MAX_JSON_BYTES, MAX_UNPACKED_BYTES
+from version import VERSION, HANDOFF_PROTOCOL, MAX_UPLOAD_BYTES, MAX_JSON_BYTES, MAX_UNPACKED_BYTES
 import executor
 import motion
 import pad_fonts as font_library
@@ -1018,6 +1018,7 @@ class Handler(BaseHTTPRequestHandler):
             if path == '/api/version':
                 found = resolve_ppt_master()
                 self.send({'version':VERSION,'root':str(DATA),'code_root':str(ROOT),
+                           'handoff_protocol':HANDOFF_PROTOCOL,
                            'instance':getattr(self.server, 'instance_id', None),'ppt_master':str(found) if found else None,
                            'codex_available':bool(executor.capability()['available']),'max_upload_bytes':MAX_UPLOAD_BYTES,'max_unpacked_bytes':MAX_UNPACKED_BYTES}); return
             if path.startswith('/api/motion/project/'):
@@ -1084,7 +1085,7 @@ class Handler(BaseHTTPRequestHandler):
             path = urlparse(self.path).path
             # Candidate rendering can take minutes. The edit service checks
             # its project lock and baseline both before and after rendering.
-            if path == '/api/studio/apply-edit':
+            if path in ('/api/studio/apply-edit', '/api/studio/handoff'):
                 request_lock = nullcontext()
             else:
                 request_lock = project_lock(ident(body['project'])) if body.get('project') else LOCK

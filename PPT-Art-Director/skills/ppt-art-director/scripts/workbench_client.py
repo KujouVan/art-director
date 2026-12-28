@@ -40,7 +40,8 @@ def ensure(root, configured_url, get_version):
                 and Path(info.get('code_root') or info['root']).resolve() == root):
             raise RuntimeError(f'端口冲突，{endpoint} 属于其他工作台或无法确认目录。'
                                '请先保存并关闭原工作台，或为另一数据目录设置不同的 PAD_PORT。')
-        return dict(root=str(data), code_root=str(root), url=endpoint, version=info['version'])
+        return dict(root=str(data), code_root=str(root), url=endpoint, version=info['version'],
+                    handoff_protocol=info.get('handoff_protocol'))
 
     # Reuse a service on a non-default port only when both its instance ID and
     # paths match. Never trust a stale PID or an arbitrary URL from a data file.
@@ -60,7 +61,7 @@ def ensure(root, configured_url, get_version):
         return dict(status='online', **live)
     env = dict(os.environ, PAD_PORT=str(port), PAD_DATA=str(data))
     subprocess.run([sys.executable, '-X', 'utf8', str(root / 'scripts/check_environment.py')],
-                   cwd=root, env=env, check=True)
+                   cwd=root, env=env, check=True, stdout=sys.stderr)
     data.mkdir(parents=True, exist_ok=True)
     with (data / 'server.log').open('ab') as stdout, (data / 'server-error.log').open('ab') as stderr:
         process = subprocess.Popen(

@@ -71,8 +71,8 @@ def capability():
         'cancel_available': True,
         'delete_available': True,
         'available': bool(exe),
-        'live_verified': True,
-        'detail': '本机 Codex CLI 执行入口已就绪（支持两段式宿主机 PowerPoint 渲染与自动视觉复核）。' if exe else '未找到本机 Codex CLI，请在聊天会话中调用或设置 PAD_CODEX_BIN。',
+        'live_verified': False,
+        'detail': '已找到本机 Codex CLI，登录、模型权限和看图能力待实际执行时核对。' if exe else '未找到本机 Codex CLI，请在聊天会话中调用或设置 PAD_CODEX_BIN。',
     }
 
 

@@ -174,7 +174,8 @@ def record_for_browser(folder):
     if rec["status"] == "ready":
         if rec.get("edit_task"):
             task = rec["edit_task"]
-            data["edit_task"] = dict(task, path=str(deck_edits.task_path(folder, task["id"])))
+            from scripts.agent_tasks import describe
+            data["edit_task"] = describe(folder, task)
         data["location"] = str(
             folder / ("published/index.html" if rec["output_format"] == "html" else "input.pptx")
         )
@@ -439,6 +440,9 @@ def get(handler, path):
             dict(items=listing(), styles=library(), available=(DECK / "scripts/verify_deck.py").is_file())
         )
     _, _, _, kind, key, *parts = path.split("/")
+    if kind in ("candidate", "task-proof") and len(parts) == 2:
+        from scripts.agent_tasks import download
+        return send_bytes(handler, *download(job(key), *parts, kind))
     if kind == "poster" and len(parts) == 1:
         return send_bytes(handler, project_previews.image(key, parts[0]), "image/webp")
     if kind in ("mh-cover", "mh-video") and not parts:
@@ -521,7 +525,7 @@ def command(args, cwd, timeout=180):
     return run.stdout
 
 
-def create(b):
+def create(b, *, creation=None):
     import app
 
     target = b.get("output_format")
@@ -593,7 +597,7 @@ def create(b):
         raise ValueError("快速排版需要正文或文档。只有主题请用 AI 创作。")
     if target == "pptx" and (b.get("source") or {}).get("name", "").lower().endswith(".pptx"):
         raise ValueError("PPTX 原稿请直接走原有导入流程")
-    key = "w-" + uuid.uuid4().hex[:16]
+    key = creation[0] if creation else "w-" + uuid.uuid4().hex[:16]
     folder = storage() / key
     work = folder / "work"
     work.mkdir(parents=True)
@@ -630,6 +634,8 @@ def create(b):
         updated_at=time.time(),
     )
     (work / "brief.json").write_text(json.dumps(rec, ensure_ascii=False, indent=2), "utf8")
+    if creation:
+        rec["creation"] = creation[1]
     (folder / "record.json").write_text(json.dumps(rec, ensure_ascii=False), "utf8")
     start(folder, "prepare")
     return {"id": key, "output_format": target}
@@ -1054,6 +1060,9 @@ def copy_existing(key):
 def post(path, b):
     import app
 
+    if path == "/api/studio/handoff":
+        from scripts.handoff import handle
+        return handle(b)
     if path.startswith("/api/studio/atlas/"):
         import motion_atlas
         return motion_atlas.post(path.removeprefix("/api/studio/atlas/"), b)

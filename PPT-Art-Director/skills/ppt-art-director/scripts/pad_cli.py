@@ -5,6 +5,7 @@ Supports both Codex background execution and host-direct session pipelines
 import argparse
 import json
 import shutil
+import handoff_cli
 import workbench_client
 import sys
 import time
@@ -144,6 +145,7 @@ def build_parser():
     parser = argparse.ArgumentParser(description='PPT Art Director 聊天端遥控器（支持 Codex 后台与宿主直驱）')
     parser.add_argument('--reclaim', action='store_true', help='保留旧参数，冲突时不再终止其他进程')
     sub = parser.add_subparsers(dest='cmd', required=True)
+    handoff_cli.register(sub)
 
     sub.add_parser('ensure', help='确保主工作台服务在线并校验目录与版本')
     sub.add_parser('styles', help='列出所有可用视觉风格')
@@ -275,6 +277,8 @@ def build_parser():
 def main(argv=None):
     parser = build_parser()
     args = parser.parse_args(argv)
+    if args.cmd in handoff_cli.COMMANDS:
+        return handoff_cli.run(args, lambda: ensure_server(reclaim=args.reclaim), _http)
     meta = _load_workbench_meta()
     srv = ensure_server(reclaim=args.reclaim)
     root = Path(srv['root'])

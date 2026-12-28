@@ -280,7 +280,7 @@ def _snapshot(folder, rec, state):
                 pages=rec["pages"], reason=rec.get("revision_reason", "原始工程"))
 
 
-def _commit(folder, base, reason, *, html=None, deck=None, task=None):
+def _commit(folder, base, reason, *, html=None, deck=None, task=None, checked=None):
     """Prepare on the same volume. Check the actual files again just before publishing."""
     with lock(folder):
         state = current(folder)
@@ -292,8 +292,10 @@ def _commit(folder, base, reason, *, html=None, deck=None, task=None):
                 and (folder / "published/index.html").read_bytes() == html):
             return state
         _require_base(state, base)
-        if task is not None and (rec.get("edit_task") or {}).get("id") != task:
-            raise Conflict("该修改任务已取消或被替换，结果仍保留在任务目录")
+        if task is not None:
+            active = _task(folder, task)
+            if active.get("lease") and (not checked or active.get("checked") != checked):
+                raise Conflict("任务已被领取，请在修改任务中检查并接收交回的候选稿")
         root = folder / "published"
         pending = folder / "save.pending"
         with tempfile.TemporaryDirectory(dir=folder, prefix=".prepare-") as tmp:
@@ -306,6 +308,8 @@ def _commit(folder, base, reason, *, html=None, deck=None, task=None):
             else:
                 copy_deck(deck, stage / "new")
                 after = _digest(stage / "new")
+                if checked and after != checked:
+                    raise Conflict("候选稿内容与检查时不同，原稿未替换")
                 pages = validate(stage / "new", (stage / "new/index.html").read_bytes())
             if after == state["digest"]:
                 if task:
@@ -316,7 +320,7 @@ def _commit(folder, base, reason, *, html=None, deck=None, task=None):
             if rec.get("proof") and not rec.get("review_pending"):
                 rec["last_accepted_revision"] = state["revision"]
             if task:
-                rec.pop("edit_task", None)
+                _close_task(rec, "accepted", state["revision"] + 1)
             rec.update(revision=state["revision"] + 1, revision_reason=reason,
                        last_save_base=base if html is not None else None,
                        history=[*rec.get("history", []), previous], content_digest=after,
@@ -373,7 +377,7 @@ def task_path(folder, task_id):
     return task / "work" / "task.md"
 
 
-def checkout(folder, base, scope):
+def checkout(folder, base, scope, *, request_id=None):
     """Make a self-contained handoff. Never reuse work/deck from generation."""
     if not isinstance(scope, str) or not scope.strip() or len(scope) > 4000:
         raise ValueError("请填写本次修改范围，最多 4000 字")
@@ -383,7 +387,9 @@ def checkout(folder, base, scope):
         rec = _record(folder)
         if rec.get("edit_task"):
             raise ValueError("已有修改任务，请先处理或结束旧任务")
-        task = dict(id=uuid.uuid4().hex, base=base, revision=state["revision"])
+        task = dict(id=uuid.uuid4().hex, base=base, revision=state["revision"], scope=scope.strip())
+        if request_id:
+            task["createRequest"] = request_id
         path = task_path(folder, task["id"])
         # Never expose a half-copied task when material or metadata writes fail.
         with tempfile.TemporaryDirectory(dir=folder, prefix=".checkout-") as tmp:
@@ -392,7 +398,8 @@ def checkout(folder, base, scope):
             copy_deck(folder / "published", work / "deck")
             if _digest(work / "deck") != state["digest"]:
                 raise Conflict("复制期间工程发生变化，请重新发起修改")
-            _json(work / "brief.json", dict(task, stage="edit", output_format="html", project=folder.name,
+            _json(work / "brief.json", dict(id=task["id"], base=base, revision=state["revision"],
+                                            stage="edit", output_format="html", project=folder.name,
                                             scope=scope, title=rec["title"], playback=rec.get("playback"),
                                             intensity=rec.get("intensity"), pages=rec["pages"]))
             instructions = (
@@ -418,7 +425,24 @@ def checkout(folder, base, scope):
             except OSError:
                 target.rename(staged)
                 raise
-        return dict(task, path=str(path))
+        return public_task(folder, task)
+
+
+def public_task(folder, task):
+    """Never expose lease credentials, worker details or retry keys in the project list."""
+    public = {key: task[key] for key in ("id", "base", "revision", "scope") if key in task}
+    return dict(public, path=str(task_path(folder, task["id"])))
+
+
+def _close_task(rec, state, revision=None):
+    # Persist the receipt in the same atomic write as acceptance or cancellation.
+    task = rec.pop("edit_task")
+    receipt = {k: task[k] for k in ("id", "base", "revision", "candidate", "checked",
+                                   "createRequest", "submitRequest", "summary", "scope") if k in task}
+    lease = task.get("lease", {})
+    receipt.update(state=state, host=lease.get("host"), token_hash=lease.get("token_hash"),
+                   acceptedRevision=revision)
+    rec.setdefault("task_history", {})[task["id"]] = receipt
 
 
 def _task(folder, task_id):
@@ -433,7 +457,7 @@ def cancel(folder, task_id):
         recover(folder)
         _task(folder, task_id)
         rec = _record(folder)
-        del rec["edit_task"]
+        _close_task(rec, "cancelled")
         _save_record(folder, rec)
         return {"id": folder.name}
 
@@ -443,6 +467,8 @@ def adopt(folder, task_id, verify):
     with lock(folder):
         state = current(folder)
         task = _task(folder, task_id)
+        if task.get("lease"):
+            raise Conflict("任务已经领取，请先交回候选稿，在工作台检查后接收")
         _require_base(state, task["base"])
         path = task_path(folder, task_id)
         for directory in (path.parent.parent, path.parent):
