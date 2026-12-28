@@ -31,6 +31,8 @@ description: 根据图片、视频、GIF、HTML 参考学习画面与动效，�
 
 工作台交来的 task.md 以所属目录的 brief.json 为准，按当前阶段交付，不再启动工作台或嵌套其他 Agent。concept 只交页序方案 plan.md 和指定数量的封面实图，等待用户在工作台选择。author 按已选封面、内容方案和 style-context.json 制作已搭好的 deck，审查后写 review.json。验收、发布和打包由工作台负责，不改 record.json。聊天方式完成时提醒用户回到「我的项目」点击「检查并接收」。
 
+**工作台局部修改**　如果 `brief.json` 的 `stage` 为 `edit`，仅按 `scope` 修改当前任务的 `deck/` 副本。保留其他页、手调参数和自定义脚本。不要重建脚手架，不修改 `published/`、首轮 `work/deck/`、历史或工作台记录。检查后告知用户在「查看修改任务」中选择「检查并应用修改」。独立聊天接到已保存工作台项目的改稿要求，可先用 `python "{{SUITE_ROOT}}/PPT-Art-Director/skills/ppt-art-director/scripts/pad_cli.py" html-projects` 查编号，再用同一脚本的 `html-checkout <工程编号> --scope "用户要求"` 建立任务。已有任务时先核对该任务，不能通过直接改原稿绕过版本冲突。
+
 沿用 PPT Art Director 的美术方法。在其 skills/ppt-art-director/references 按阶段查阅，定方向用 art-direction.md，生图用 image-production.md，验收用 quality-review.md，查看选中风格的真实参考图，用标题和正文原句试排。区分 A 主视觉、B 内容阅读、C 变化展示。以实际内容决定主次、字级、信息密度和图文比例。保留可编辑 HTML 文本和独立图片。先在 plan.md 确定每页动静关系和重点抽帧段。按分镜制作素材，实看原图再定位特效。逐页复核终态和低对比校样，修正弱页后实现动效并验证步进和切页。PPTX 专属渲染、打包和原生动画规则只用于 PowerPoint 目标。
 
 ## 1. 先定方向，再查风格与字体

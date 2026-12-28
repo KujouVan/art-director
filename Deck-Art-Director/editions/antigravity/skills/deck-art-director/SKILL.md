@@ -36,6 +36,8 @@ description: Antigravity 专属 HTML 美术导演演示插件（V4.7.4）：结�
 - **`author` 阶段**：按 `plan.md`、已选封面 `cover-<selected>.png` 与 `style-context.json` 在已搭好的 `work/deck/index.html` 中完成整套制作（静态与终态均需运行 `python -X utf8 "$DAD\scripts\verify_deck.py"`，含持续运动场景需加跑 `node "$DAD\scripts\check_hold.mjs"`，并用 `read_file` 实看接触表、抽帧拼图及停留三帧），最后在 `work/review.json` 写入 5 个 0～20 维度分（`dimensions`）、`motion` 观察、`issues` 与 `vetoes: []`。验收、发布和离线 ZIP 打包由工作台负责；完成后提醒用户回到「我的项目」点击 **「检查并接收」**。
 - **动效图集独立学习任务（`motion-studies/<id>/学习任务.md`）**：若用户从工作台「动效图集 → 学习记录」复制学习任务到聊天，仅用 `read_file` 查看该目录的 `frames/reference.png`、`frames/manifest.json` 与实帧并写入 `分析.md`（观察与推测分开），不自动改工程、改技能或入本地收藏。
 
+**工作台局部修改**　如果 `brief.json` 的 `stage` 为 `edit`，仅按 `scope` 修改当前任务的 `deck/` 副本。保留其他页、手调参数和自定义脚本。不要重建脚手架，不修改 `published/`、首轮 `work/deck/`、历史或工作台记录。检查后告知用户在「查看修改任务」中选择「检查并应用修改」。独立聊天接到已保存工作台项目的改稿要求，可先用 `python "{{SUITE_ROOT}}/PPT-Art-Director/skills/ppt-art-director/scripts/pad_cli.py" html-projects` 查编号，再用同一脚本的 `html-checkout <工程编号> --scope "用户要求"` 建立任务。已有任务时先核对该任务，不能通过直接改原稿绕过版本冲突。
+
 沿用 PPT Art Director 的美术方法。在其 `skills/ppt-art-director/references` 按阶段查阅：定方向用 `art-direction.md`，生图用 `image-production.md`，验收用 `quality-review.md`，查看选中风格的真实参考图，用标题和正文原句试排。区分 A 主视觉、B 内容阅读、C 变化展示。以实际内容决定主次、字级、信息密度和图文比例。保留可编辑 HTML 文本和独立图片。先在 `plan.md` 确定每页动静关系和重点抽帧段。按分镜制作素材，实看原图再定位特效。逐页复核终态和低对比校样，修正弱页后实现动效并验证步进和切页。PPTX 专属渲染、打包和原生动画规则只用于 PowerPoint 目标。
 
 ## 宿主执行范围
