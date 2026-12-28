@@ -2,7 +2,7 @@
 
 **评审稿 0.1 · 2026-12-27**　面向个人长期维护的 Windows 本地演示创作软件。初稿记录了两个公开仓库的基线、产品需求与设计。
 
-**实现进展 · 2026-12-28**　M1 已在主仓库开发分支接入 HTML 原稿保存、历史恢复和文件任务交接。见[操作说明](../PPT-Art-Director/docs/project-saving.md)和[源码验收记录](ACCEPTANCE.md#m1-source)。桌面版、Windows 实机和真实宿主协作仍待验证。
+**实现进展 · 2026-12-28**　现有 Skill 和网页工作台已支持 [M1 原稿保存与恢复](../PPT-Art-Director/docs/project-saving.md)和 [M2 跨宿主改稿](../PPT-Art-Director/docs/agent-handoff.md)。见 [M1 复测](ACCEPTANCE.md#m1-source)和 [M2 复测](ACCEPTANCE.md#m2-source)。M2 已用两个插件的本机命令行入口跑通双向交接，真实宿主对话、桌面版和 Windows 实机仍待验证。
 
 ## 先读这一页
 
