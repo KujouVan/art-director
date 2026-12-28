@@ -401,10 +401,122 @@
       list.append(entry);
     }
     const help = decks.length
-      ? "在新标签页打开演示。按 E 编辑内容，按 M 调整动效。"
+      ? "此处打开普通放映页。需要覆盖保存时，请从项目详情选择「编辑并保存」。"
       : "还没有可打开的 HTML 演示。关闭此窗口即可继续新建。";
     modal("已有 HTML 项目", [el("p", help), list]);
   };
+  // Project commands are shared by the classic detail view and the React menu.
+  function htmlActions(p, actions, act) {
+    const revision = () => api("/api/studio/history", { id: p.id });
+    const group = (...nodes) => {
+      const bar = el("div", undefined, "actions");
+      bar.append(...nodes);
+      return bar;
+    };
+    if (p.status === "external") {
+      actions.append(button("复制到工作台", async () => {
+        const created = await act("copy-deck");
+        portfolio.reset();
+        setFilter("html");
+        portfolio.open(created.id);
+        toast("已建立可编辑副本，原目录保持不变。");
+      }, "primary"));
+      return;
+    }
+
+    actions.append(button("编辑并保存", async () => {
+      const result = await api("/api/studio/edit", { id: p.id });
+      const open = link("信任并打开编辑器 ↗", result.url, true);
+      open.addEventListener("click", () => $("#editor").close(), { once: true });
+      modal(p.title + " · 编辑第 " + result.revision + " 版", [
+        el("p", "编辑器会运行工程自带的脚本，并允许写回这个工程。只打开你信任的作品。"),
+        el("p", "按 E 调整内容，按 M 调整动效。Ctrl+S 覆盖当前稿并保留历史，Ctrl+Shift+S 另存完整工程 ZIP。", "muted"),
+        group(open, button("取消", () => $("#editor").close())),
+      ]);
+    }, "primary"));
+
+    actions.append(button("版本历史", async () => {
+      const state = await revision();
+      const list = el("div", undefined, "studio-versions");
+      for (const v of state.versions) {
+        const restore = button("恢复第 " + v.revision + " 版", async () => {
+          if (!confirm(`将第 ${v.revision} 版的内容、素材和运行时恢复为新版本？当前稿仍会保留。`)) return;
+          const result = await act("restore", { base: state.base, revision: v.revision });
+          $("#editor").close();
+          toast("当前为第 " + result.revision + " 版。请重新打开编辑器。");
+        });
+        const label = el("div");
+        label.append(el("strong", v.reason), el("small",
+          new Date(v.updated_at * 1000).toLocaleString() + " · " + v.pages + " 页", "muted"));
+        list.append(group(label, restore));
+      }
+      if (!state.versions.length) list.append(el("p", "还没有历史版本。第一次修改并保存后，可在这里恢复原稿。"));
+      modal(p.title + " · 当前第 " + state.revision + " 版", [
+        el("p", "恢复前请保存其他窗口的修改。恢复会创建新版本，旧任务不能覆盖新稿。", "muted"), list,
+      ]);
+    }));
+
+    function showTask(task, stale) {
+      const path = el("textarea");
+      path.readOnly = true;
+      path.rows = 3;
+      path.setAttribute("aria-label", "修改任务说明");
+      path.value = "请读取这个 Art Director 修改任务，按要求只改任务副本，完成后告诉我回工作台检查。\n" + task.path;
+      const copyTask = button("复制修改任务", async () => {
+        try {
+          await navigator.clipboard.writeText(path.value);
+          toast("已复制。请粘贴到能读取本机文件的 Agent 对话中。");
+        } catch {
+          path.focus();
+          path.select();
+          toast("已选中任务说明，按 Ctrl+C 复制。");
+        }
+      });
+      const apply = button("检查并应用修改", async () => {
+        if (!confirm("将运行候选稿中的脚本进行检查。请确认来源可信，检查通过后会写回工程并保留历史。")) return;
+        apply.textContent = "正在检查候选稿…";
+        try {
+          const result = await act("apply-edit", { task: task.id });
+          $("#editor").close();
+          toast("已应用到第 " + result.revision + " 版，请复核实际画面。");
+        } finally {
+          apply.textContent = "检查并应用修改";
+        }
+      }, "primary");
+      apply.disabled = stale;
+      const finish = button("结束任务", async () => {
+        if (!confirm("停止接收这个任务？磁盘上的任务副本会保留。")) return;
+        await act("end-edit", { task: task.id });
+        $("#editor").close();
+        toast("任务已结束，未改动当前稿。");
+      });
+      modal(p.title + " · 修改第 " + task.revision + " 版", [
+        el("p", stale ? "当前稿已经变化。旧任务不能再写回，请保留需要的内容，结束任务后从当前稿重新创建。"
+          : "将说明复制给 Agent。任务使用独立的工程副本，完成后请先查看修改，再回到这里应用。"),
+        path, group(copyTask, apply, finish),
+      ]);
+    }
+    actions.append(button(p.edit_task ? "查看修改任务" : "交给 Agent 修改", async () => {
+      const state = await revision();
+      if (p.edit_task) return showTask(p.edit_task, state.base !== p.edit_task.base);
+      const scope = el("textarea");
+      scope.rows = 4;
+      scope.maxLength = 4000;
+      scope.placeholder = "例如，只调整第 2 页的层次，保留封面标题和动效时间。";
+      scope.setAttribute("aria-label", "修改范围");
+      const create = button("建立任务副本", async () => {
+        if (!scope.value.trim()) { scope.focus(); throw Error("请填写修改范围"); }
+        const task = await act("checkout", { base: state.base, scope: scope.value.trim() });
+        showTask(task, false);
+      }, "primary");
+      modal(p.title + " · 交给 Agent 修改", [
+        el("p", "基于已保存的第 " + state.revision + " 版建立副本。若另一窗口仍在编辑，请先保存并重新打开此对话框。"),
+        scope, group(create, button("取消", () => $("#editor").close())),
+      ]);
+      scope.focus();
+    }));
+  }
+
   function renderRow(p) {
     const web = p.output_format === "html",
       ready = ["ready", "external"].includes(p.status);
@@ -443,7 +555,8 @@
       waiting: "等待聊天完成",
       interrupted: "已中断",
       choose: "待选封面",
-      ready: web ? "可放映" : "初稿就绪",
+      blocked: "待恢复",
+      ready: web ? (p.review_pending ? "已保存，待复核" : "可放映") : "初稿就绪",
       external: "可放映",
     };
     row.dataset.status = labels[p.status] || p.status;
@@ -457,7 +570,7 @@
       el("h2", p.title),
       el(
         "p",
-        [type, pages, playback, labels[p.status], p.rating != null ? "美术自评 " + p.rating + " 分" : ""]
+        [p.method === "copy" ? "本地副本" : type, pages, playback, p.revision && "第 " + p.revision + " 版", labels[p.status], p.rating != null ? "美术自评 " + p.rating + " 分" : ""]
           .filter(Boolean)
           .join(" · "),
         "muted",
@@ -514,6 +627,7 @@
       row.prepend(first);
     }
     if (ready && web) {
+      htmlActions(p, actions, act);
       actions.append(
         link("放映 HTML ↗", url("play"), true),
         link("下载离线 ZIP", url("zip"), false, true),
@@ -575,7 +689,8 @@
       row.append(
         el(
           "small",
-          "放映中按 E 编辑内容，按 M 调整动效。下载后解压，双击 index.html 即可离线放映。",
+          p.status === "external" ? "此处直接放映原目录。复制到工作台后可覆盖保存副本、恢复历史、交给 Agent 修改。"
+            : "「编辑并保存」可写回工作台。普通放映页只能另存文件。按 E 或 M 后点「导出成品」，可生成单文件放映版。",
           "muted",
         ),
       );
@@ -594,6 +709,9 @@
     setFilter("pptx");
   });
   reload();
+  document.addEventListener("visibilitychange", () => {
+    if (!document.hidden && data.items.some(p => p.status === "ready" && p.output_format === "html")) reload();
+  });
   setInterval(() => {
     if (!document.hidden && data.items.some((p) => p.status === "running")) reload();
   }, 2500);

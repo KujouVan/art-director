@@ -1,5 +1,6 @@
 """Local art workspace. No PPT rendering engine; PowerPoint and PPT Master own production."""
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+from contextlib import nullcontext
 from pathlib import Path
 from urllib.parse import urlparse, unquote
 from PIL import Image
@@ -1080,9 +1081,15 @@ class Handler(BaseHTTPRequestHandler):
             if not self.headers.get('Content-Type','').startswith('application/json'):
                 raise ValueError('仅接受 JSON 请求')
             body = json.loads(self.rfile.read(size))
-            request_lock = project_lock(ident(body['project'])) if body.get('project') else LOCK
+            path = urlparse(self.path).path
+            # Candidate rendering can take minutes. The edit service checks
+            # its project lock and baseline both before and after rendering.
+            if path == '/api/studio/apply-edit':
+                request_lock = nullcontext()
+            else:
+                request_lock = project_lock(ident(body['project'])) if body.get('project') else LOCK
             with request_lock:
-                result = self.action(urlparse(self.path).path,body)
+                result = self.action(path, body)
             self.send(result)
         except Exception as e:
             self.send({'error':str(e)},400)

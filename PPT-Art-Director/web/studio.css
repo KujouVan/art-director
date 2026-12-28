@@ -412,3 +412,14 @@
 #local-motion-picks img {width:62px;aspect-ratio:16/9;object-fit:contain;background:white;margin:0}
 #local-motion-picks input {flex:none;margin:0}
 #local-motion-picks input {accent-color:var(--blue);width:16px;height:16px}
+
+/* Edit, handoff and restore dialogs use the existing theme's controls. */
+#editor-body .studio-versions {max-height:48vh;overflow:auto}
+#editor-body .studio-versions .actions {
+  display:flex;justify-content:space-between;align-items:center;gap:12px;
+  flex-wrap:wrap;border-top:1px solid var(--line);padding:12px 0;margin:0
+}
+#editor-body .studio-versions small {display:block;margin-top:4px}
+#editor-body textarea[aria-label="修改范围"], #editor-body textarea[aria-label="修改任务说明"] {
+  display:block;box-sizing:border-box;width:100%;resize:vertical;line-height:1.6;margin:16px 0
+}

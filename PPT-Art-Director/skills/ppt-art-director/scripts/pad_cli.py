@@ -147,7 +147,12 @@ def build_parser():
 
     sub.add_parser('ensure', help='确保主工作台服务在线并校验目录与版本')
     sub.add_parser('styles', help='列出所有可用视觉风格')
-    sub.add_parser('projects', help='列出所有已有项目')
+    sub.add_parser('projects', help='列出已有 PPTX 项目')
+    sub.add_parser('html-projects', help='列出可编辑的工作台 HTML 工程、当前版本与任务')
+    checkout = sub.add_parser('html-checkout', help='从最新保存的 HTML 工程建立独立修改任务')
+    checkout.add_argument('project', help='html-projects 返回的 w- 工程编号')
+    checkout.add_argument('--scope', required=True, help='用户指定的修改范围')
+
 
     st_p = sub.add_parser('status', help='查询项目状态与实时日志')
     st_p.add_argument('project')
@@ -277,6 +282,21 @@ def main(argv=None):
 
     if args.cmd == 'ensure':
         print(json.dumps({**srv, 'workbench_ui': url + '#projects'}, ensure_ascii=False, indent=2))
+        return
+
+    if args.cmd == 'html-projects':
+        data = _http(url, '/api/studio/list')
+        projects = [dict(id=p['id'], title=p['title'], revision=p.get('revision', 1),
+                         review_pending=bool(p.get('review_pending')), edit_task=p.get('edit_task'))
+                    for p in data['items'] if p['output_format'] == 'html' and p['status'] == 'ready']
+        print(json.dumps(projects, ensure_ascii=False, indent=2))
+        return
+
+    if args.cmd == 'html-checkout':
+        state = _http(url, '/api/studio/history', {'id': args.project})
+        task = _http(url, '/api/studio/checkout',
+                     {'id': args.project, 'base': state['base'], 'scope': args.scope})
+        print(json.dumps(task, ensure_ascii=False, indent=2))
         return
 
     if args.cmd == 'styles':

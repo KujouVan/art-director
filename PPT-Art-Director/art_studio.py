@@ -26,7 +26,7 @@ import importlib.util
 from PIL import Image
 import executor
 from worker_tree import WorkerTree
-from scripts import quality_rounds, project_previews
+from scripts import deck_edits, quality_rounds, project_previews
 from scripts.studio_draft import THEMES, html_draft, pptx_draft, sections
 from version import MAX_UPLOAD_BYTES, MAX_UNPACKED_BYTES
 
@@ -128,7 +128,15 @@ def existing():
 
 
 def record_for_browser(folder):
-    rec = load(folder / "record.json")
+    with deck_edits.lock(folder):
+        if (folder / "save.pending").exists():
+            try:
+                deck_edits.recover(folder)
+            except (ValueError, KeyError, OSError):
+                return dict(id=folder.name, title="需要恢复的 HTML 工程", output_format="html",
+                            method="chat", pages=0, updated_at=0, status="blocked",
+                            error="保存中断，已暂停写入。请保留目录并检查恢复点。", location=str(folder))
+        rec = load(folder / "record.json")
     data = {
         k: rec[k]
         for k in (
@@ -155,6 +163,8 @@ def record_for_browser(folder):
             "rating",
             "warning",
             "font_preview",
+            "review_pending",
+            "revision",
         )
         if k in rec
     }
@@ -162,6 +172,9 @@ def record_for_browser(folder):
         if (folder / "work/task.md").is_file():
             data["task"] = str(folder / "work" / "task.md")
     if rec["status"] == "ready":
+        if rec.get("edit_task"):
+            task = rec["edit_task"]
+            data["edit_task"] = dict(task, path=str(deck_edits.task_path(folder, task["id"])))
         data["location"] = str(
             folder / ("published/index.html" if rec["output_format"] == "html" else "input.pptx")
         )
@@ -200,13 +213,16 @@ def deck_dir(key):
                 return folder
         raise ValueError("找不到离线演示")
     root = job(key)
+    deck_edits.recover(root)
     rec = load(root / "record.json")
     if rec["output_format"] != "html" or rec["status"] != "ready":
-        raise ValueError("只能放映通过验收的 HTML 工程")
+        raise ValueError("只能放映已就绪的 HTML 工程")
     return root / "published"
 
 
 def deliverable(rel):
+    if not rel or "\\" in rel or ":" in rel or any(part in ("", ".", "..") for part in rel.split("/")):
+        return False
     p = Path(rel)
     return (
         rel == "index.html"
@@ -243,8 +259,38 @@ def send_bytes(handler, content, mime, filename=None, preview=False):
             "object-src 'none'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'",
         )
         handler.send_header("Cross-Origin-Opener-Policy", "same-origin")
+        handler.send_header("Referrer-Policy", "no-referrer")
     handler.end_headers()
     handler.wfile.write(content)
+
+
+def deck_lock(key):
+    import app
+    if not re.fullmatch("[dw]-[0-9a-f]{16}", key):
+        raise ValueError("无效的演示编号")
+    return app.project_lock(key)
+
+
+def read_deck_file(base, rel):
+    if not deliverable(rel):
+        raise ValueError("没有对应的工程文件")
+    file = base / rel
+    if not file.is_file() or file.resolve() != file.absolute():
+        raise ValueError("工程文件不存在或指向其他目录")
+    mime = {".js": "text/javascript", ".mjs": "text/javascript", ".html": "text/html; charset=utf-8"}
+    return file.read_bytes(), (mime.get(file.suffix.lower()) or mimetypes.guess_type(file.name)[0]
+                                or "application/octet-stream")
+
+
+def deck_zip(root, edited=None):
+    buf = io.BytesIO()
+    with zipfile.ZipFile(buf, "w", compression=zipfile.ZIP_DEFLATED, compresslevel=3) as archive:
+        for rel, file in files(root):
+            if edited is not None and rel == "index.html":
+                archive.writestr(rel, edited)
+            else:
+                archive.write(file, rel)
+    return buf.getvalue()
 
 
 class Viewer(BaseHTTPRequestHandler):
@@ -262,22 +308,11 @@ class Viewer(BaseHTTPRequestHandler):
                 self.end_headers()
                 return
             _, key, rel = unquote(urlparse(self.path).path).split("/", 2)
-            if not deliverable(rel) or "\\" in rel or ":" in rel:
-                raise ValueError()
-            base = deck_dir(key)
-            p = (base / rel).resolve()
-            if not p.is_relative_to(base.resolve()) or not p.is_file():
-                raise ValueError()
-            mime = (
-                {
-                    ".js": "text/javascript",
-                    ".mjs": "text/javascript",
-                    ".html": "text/html; charset=utf-8",
-                }.get(p.suffix.lower())
-                or mimetypes.guess_type(p.name)[0]
-                or "application/octet-stream"
-            )
-            send_bytes(self, p.read_bytes(), mime, preview=True)
+            with deck_lock(key):
+                content, mime = read_deck_file(deck_dir(key), rel)
+            if rel == "runtime/html-deck-editor.js":
+                content += b"\n" + (ROOT / "scripts/studio_preview.js").read_bytes()
+            send_bytes(self, content, mime, preview=True)
         except (OSError, ValueError, KeyError):
             self.send_error(404)
 
@@ -416,13 +451,11 @@ def get(handler, path):
         handler.end_headers()
         return
     if kind == "zip":
-        root = deck_dir(key)
-        buf = io.BytesIO()
-        with zipfile.ZipFile(buf, "w", compression=zipfile.ZIP_DEFLATED, compresslevel=3) as archive:
-            for rel, file in files(root):
-                archive.write(file, rel)
-        name = root.name if key.startswith("d-") else load(job(key) / "record.json")["title"]
-        return send_bytes(handler, buf.getvalue(), "application/zip", name + "-HTML.zip")
+        with deck_lock(key):
+            root = deck_dir(key)
+            content = deck_zip(root)
+            name = root.name if key.startswith("d-") else load(job(key) / "record.json")["title"]
+        return send_bytes(handler, content, "application/zip", name + "-HTML.zip")
     if kind == "motion" and any(m["id"] == key for m in library()):
         return send_bytes(
             handler, (DECK / "motion-library" / key / "preview.webp").read_bytes(), "image/webp"
@@ -443,6 +476,8 @@ def get(handler, path):
         and len(parts) == 1
         and re.fullmatch(r"(?:cover-[123]|sheet|contrast|font|sample-\d+|slide-\d+)\.png", parts[0])
     ):
+        if rec.get("review_pending"):
+            raise ValueError("当前修改尚未生成校样")
         name = parts[0]
         if name.startswith("slide-"):
             name = f"{int(name[6:-4]):03}.png"
@@ -975,6 +1010,50 @@ def start(folder, action):
         worker.start()
 
 
+def check_modified_deck(candidate, rec):
+    """Check the actual frozen candidate. Manual changes never inherit a visual score."""
+    out = candidate.parent / "audit"
+    args = [DECK / "scripts/verify_deck.py", candidate, "--out", out]
+    if rec.get("intensity") == "static":
+        args += ["--motion-policy", "static"]
+    elif rec.get("intensity"):
+        args += ["--motion-policy", "dynamic", "--segment", "1:0"]
+    else:
+        args += ["--motion-policy", "layout"]
+    if rec.get("playback"):
+        args += ["--playback", rec["playback"]]
+    command(args, candidate.parent, timeout=420)
+    report = load(out / "verify-report.json")
+    if not report.get("ok") or not report.get("interaction", {}).get("editorToggled"):
+        raise ValueError("候选稿未通过播放和编辑器检查，原稿未变")
+
+
+def copy_existing(key):
+    """An external Skill deck is read-only until copied into a studio project."""
+    import tempfile
+    if not isinstance(key, str) or not key.startswith("d-"):
+        raise ValueError("请从本地演示建立副本")
+    _, origin, row = next((item for item in existing() if item[0] == key), (None, None, None))
+    if not origin or origin.resolve() != origin.absolute():
+        raise ValueError("未找到可复制的本地工程")
+    storage().mkdir(exist_ok=True, parents=True)
+    new_id = "w-" + uuid.uuid4().hex[:16]
+    with tempfile.TemporaryDirectory(dir=storage()) as tmp:
+        folder = Path(tmp) / "project"
+        dest = folder / "published"
+        for rel, source in files(origin):
+            target = dest / rel
+            target.parent.mkdir(parents=True, exist_ok=True)
+            shutil.copyfile(source, target)
+        pages = deck_edits.validate(dest, (dest / "index.html").read_bytes())
+        record = dict(id=new_id, title=row["title"][:56] + " · 副本", pages=pages, output_format="html",
+                      method="copy", stage="draft", status="ready", review_pending=True, revision=1,
+                      revision_reason="本地工程副本", updated_at=time.time())
+        (folder / "record.json").write_text(json.dumps(record, ensure_ascii=False), "utf8")
+        folder.rename(storage() / new_id)
+    return {"id": new_id}
+
+
 def post(path, b):
     import app
 
@@ -985,10 +1064,28 @@ def post(path, b):
         key = b.get("id")
         if not isinstance(key, str):
             raise ValueError("缺少项目编号")
-        return project_previews.capture(key, deck_dir(key), DECK)
+        # A poster from a previous revision must not appear newer than a
+        # concurrent save merely because rendering finished afterwards.
+        with deck_lock(key):
+            return project_previews.capture(key, deck_dir(key), DECK)
     if path == "/api/studio/new":
         return create(b)
+    if path == "/api/studio/copy-deck":
+        return copy_existing(b.get("id"))
     folder = job(b.get("id"))
+    if path == "/api/studio/edit":
+        from scripts.studio_editor import open_editor
+        return open_editor(folder)
+    if path == "/api/studio/history":
+        return deck_edits.history(folder)
+    if path == "/api/studio/restore":
+        return deck_edits.restore(folder, b.get("base"), b.get("revision"))
+    if path == "/api/studio/checkout":
+        return deck_edits.checkout(folder, b.get("base"), b.get("scope"))
+    if path == "/api/studio/apply-edit":
+        return deck_edits.adopt(folder, b.get("task"), check_modified_deck)
+    if path == "/api/studio/end-edit":
+        return deck_edits.cancel(folder, b.get("task"))
     with GATE:
         rec = load(folder / "record.json")
         if folder.name in ACTIVE:

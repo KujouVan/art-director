@@ -25,7 +25,7 @@ def ensure(root, configured_url, get_version):
     def probe(endpoint, instance=None):
         try:
             info = get_version(endpoint)
-        except (ConnectionRefusedError, OSError) as exc:
+        except OSError as exc:
             # A refused connection is a normal cold start. A timeout or bad
             # response is not evidence that the directory is free.
             if isinstance(getattr(exc, 'reason', exc), ConnectionRefusedError):
