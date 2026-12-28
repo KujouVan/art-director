@@ -3,6 +3,7 @@
 The general viewer has no write endpoint. No grant accepts paths, other project
 IDs, host commands or new assets. The fragment is never sent to static files.
 """
+import errno
 import json
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
@@ -98,8 +99,14 @@ class Editor(BaseHTTPRequestHandler):
             self.reply({"error": str(exc)}, 409)
         except (ValueError, KeyError) as exc:
             self.reply({"error": str(exc)[:240]}, 400)
-        except OSError:
-            self.reply({"error": "无法确认文件已写入。请检查磁盘空间、文件占用及权限，保留当前页面。"}, 500)
+        except OSError as exc:
+            if exc.errno == errno.ENOSPC or getattr(exc, "winerror", None) in (39, 112):
+                detail = "工作台磁盘空间不足，请腾出空间后重试。"
+            elif isinstance(exc, PermissionError) or getattr(exc, "winerror", None) in (32, 33):
+                detail = "文件被占用或没有写入权限，请关闭占用程序并检查权限。"
+            else:
+                detail = "请检查磁盘、文件占用及权限。"
+            self.reply({"error": "未能确认保存，请保留当前页面。" + detail}, 500)
 
 
 class Session(ThreadingHTTPServer):

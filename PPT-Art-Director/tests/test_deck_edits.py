@@ -1,4 +1,5 @@
 """The current project must survive a download, failed edit, stale task or crash."""
+import errno
 import io
 import json
 from pathlib import Path
@@ -94,6 +95,43 @@ class EditTests(unittest.TestCase):
         self.assertEqual(self.index.read_text("utf8"), page())
         self.assertEqual(self.record.read_bytes(), before)
         self.assertEqual(edits.save(self.folder, self.base, page("重试"))["revision"], 2)
+
+    def test_low_space_stops_before_snapshot_or_task_copy(self):
+        before = self.record.read_bytes()
+        with patch.object(edits.shutil, "disk_usage", return_value=Mock(free=1)), \
+                patch.object(edits.shutil, "copyfile", side_effect=AssertionError("partial copy")):
+            self.assertEqual(edits.save(self.folder, self.base, page())["revision"], 1)
+            with self.assertRaisesRegex(ValueError, "空间不足"):
+                edits.save(self.folder, self.base, page("手改"))
+            with self.assertRaisesRegex(ValueError, "空间不足"):
+                edits.checkout(self.folder, self.base, "换图")
+        self.assertEqual(self.record.read_bytes(), before)
+        self.assertEqual(self.index.read_text("utf8"), page())
+        self.assertFalse((self.folder / "save.pending").exists())
+        self.assertFalse(list((self.folder / "tasks").glob("*")))
+        self.assertEqual(edits.save(self.folder, self.base, page("手改"))["revision"], 2)
+
+    def test_interrupted_checkout_does_not_leave_an_unregistered_copy(self):
+        original = self.record.read_bytes()
+        with patch.object(edits, "_json", side_effect=OSError("volume filled")), self.assertRaises(OSError):
+            edits.checkout(self.folder, self.base, "调整字号")
+        with patch.object(Path, "replace", side_effect=PermissionError("locked")), self.assertRaises(PermissionError):
+            edits.checkout(self.folder, self.base, "调整字号")
+        self.assertEqual(self.record.read_bytes(), original)
+        self.assertFalse(list((self.folder / "tasks").glob("*")))
+        task = edits.checkout(self.folder, self.base, "重试")
+        self.assertTrue(Path(task["path"]).is_file())
+        self.assertEqual(len(list((self.folder / "tasks").glob("*"))), 1)
+
+    def test_low_space_on_legacy_import_preserves_source_and_skips_registration(self):
+        source = studio.builtins() / "示例"
+        edits.copy_deck(self.root, source)
+        key, _, _ = next(studio.existing())
+        with patch.object(edits.shutil, "disk_usage", return_value=Mock(free=1)), \
+                self.assertRaisesRegex(ValueError, "空间不足"):
+            studio.copy_existing(key)
+        self.assertEqual((source / "index.html").read_text("utf8"), page())
+        self.assertEqual(list(studio.storage().iterdir()), [self.folder])
 
     def test_recover_after_content_replace_before_record(self):
         with patch.object(edits, "_finish", side_effect=SystemExit()), self.assertRaises(SystemExit):
@@ -211,6 +249,28 @@ class EditTests(unittest.TestCase):
             edits.adopt(self.folder, task["id"], verify)
         self.assertEqual(self.index.read_text("utf8"), page("检查期间手改"))
         self.assertEqual(candidate.read_text("utf8"), page("任务结果"))
+
+    def test_editor_reports_actual_write_error_after_space_check(self):
+        from types import SimpleNamespace
+        from email.message import Message
+        from scripts.studio_editor import Editor
+        host = "127.0.0.1:8711"
+        handler = Mock(path="/save", headers=Message())
+        handler.server = SimpleNamespace(host=host, token="session-one", folder=self.folder, deadline=float("inf"))
+        body = page("已编辑").encode()
+        for k, v in {"Host": host, "Origin": "http://" + host, "Content-Length": str(len(body)),
+                     "Content-Type": "text/html", "X-Studio-Session": "session-one", "X-Studio-Base": self.base}.items():
+            handler.headers[k] = v
+        for failure, message in [(OSError(errno.ENOSPC, "full"), "空间不足"), (PermissionError(), "写入权限")]:
+            handler.rfile = io.BytesIO(body)
+            with patch.object(Path, "replace", side_effect=failure):
+                Editor.do_POST(handler)
+            data, status = handler.reply.call_args.args
+            self.assertEqual(status, 500)
+            self.assertIn(message, data["error"])
+            self.assertEqual(self.index.read_text("utf8"), page())
+            self.assertEqual(edits.current(self.folder)["base"], self.base)
+        self.assertEqual(edits.save(self.folder, self.base, body.decode())["revision"], 2)
 
     def test_editor_rejects_mismatched_origin_authorization_and_extra_routes(self):
         from email.message import Message

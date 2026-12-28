@@ -118,12 +118,24 @@ def _digest(root, replacement=None):
     return result.hexdigest()
 
 
-def copy_deck(source, dest):
+def copy_files(entries, dest):
+    """Preflight the actual target volume. A concurrent writer can still fill it."""
+    entries = list(entries)
+    size = sum(file.stat().st_size for _, file in entries)
+    if size > MAX_UNPACKED_BYTES:
+        raise ValueError("工程过大，无法创建安全副本")
     dest.mkdir(parents=True)
-    for rel, file in _entries(source):
+    if shutil.disk_usage(dest).free < size:
+        mib = (size + 2**20 - 1) // 2**20
+        raise ValueError(f"工作台磁盘空间不足，复制工程需要约 {mib} MiB。请保留当前页面，腾出空间后重试。")
+    for rel, file in entries:
         target = dest / rel
         target.parent.mkdir(parents=True, exist_ok=True)
         shutil.copyfile(file, target, follow_symlinks=False)
+
+
+def copy_deck(source, dest):
+    copy_files(_entries(source), dest)
 
 
 class _Page(HTMLParser):
@@ -373,24 +385,39 @@ def checkout(folder, base, scope):
             raise ValueError("已有修改任务，请先处理或结束旧任务")
         task = dict(id=uuid.uuid4().hex, base=base, revision=state["revision"])
         path = task_path(folder, task["id"])
-        work = path.parent
-        copy_deck(folder / "published", work / "deck")
-        if _digest(work / "deck") != state["digest"]:
-            raise Conflict("复制期间工程发生变化，请重新发起修改")
-        _json(work / "brief.json", dict(task, stage="edit", output_format="html", project=folder.name,
-                                        scope=scope, title=rec["title"], playback=rec.get("playback"),
-                                        intensity=rec.get("intensity"), pages=rec["pages"]))
-        _write(path, (f"# Art Director · HTML 局部修改 · 第 {state['revision']} 版\n\n"
-                      f"用户要求\n\n{scope.strip()}\n\n"
-                      "先读同目录的 brief.json。使用 Deck Art Director Skill，仅修改本任务副本 deck/。"
-                      "保留未指定页、作者手调参数、脚本、可编辑结构、字体和相对路径。"
-                      "不得使用脚手架覆盖，不改工作台原稿、记录或其他目录。"
-                      "把实际用到的素材放入 deck/assets，校样与检查报告放在 deck 之外。"
-                      "按所用 Skill 做真实渲染和视觉复核，说明改动和未核实项。"
-                      "完成后请用户回工作台检查并应用修改。\n").encode("utf8"))
-        _require_base(_state(folder, rec), base)
-        rec["edit_task"] = task
-        _save_record(folder, rec)
+        # Never expose a half-copied task when material or metadata writes fail.
+        with tempfile.TemporaryDirectory(dir=folder, prefix=".checkout-") as tmp:
+            staged = Path(tmp) / "task"
+            work = staged / "work"
+            copy_deck(folder / "published", work / "deck")
+            if _digest(work / "deck") != state["digest"]:
+                raise Conflict("复制期间工程发生变化，请重新发起修改")
+            _json(work / "brief.json", dict(task, stage="edit", output_format="html", project=folder.name,
+                                            scope=scope, title=rec["title"], playback=rec.get("playback"),
+                                            intensity=rec.get("intensity"), pages=rec["pages"]))
+            instructions = (
+                f"# Art Director · HTML 局部修改 · 第 {state['revision']} 版\n\n"
+                f"用户要求\n\n{scope.strip()}\n\n"
+                "先读同目录的 brief.json。使用 Deck Art Director Skill，仅修改本任务副本 deck/。"
+                "保留未指定页、作者手调参数、脚本、可编辑结构、字体和相对路径。"
+                "不得使用脚手架覆盖，不改工作台原稿、记录或其他目录。"
+                "把实际用到的素材放入 deck/assets，校样与检查报告放在 deck 之外。"
+                "按所用 Skill 做真实渲染和视觉复核，说明改动和未核实项。"
+                "完成后请用户回工作台检查并应用修改。\n"
+            )
+            _write(work / "task.md", instructions.encode("utf8"))
+            _require_base(_state(folder, rec), base)
+            rec["edit_task"] = task
+            record = Path(tmp) / "next.json"
+            _json(record, rec)
+            target = path.parent.parent
+            target.parent.mkdir(exist_ok=True)
+            staged.rename(target)
+            try:
+                record.replace(folder / "record.json")
+            except OSError:
+                target.rename(staged)
+                raise
         return dict(task, path=str(path))
 
 

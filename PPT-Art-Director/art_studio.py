@@ -1041,10 +1041,7 @@ def copy_existing(key):
     with tempfile.TemporaryDirectory(dir=storage()) as tmp:
         folder = Path(tmp) / "project"
         dest = folder / "published"
-        for rel, source in files(origin):
-            target = dest / rel
-            target.parent.mkdir(parents=True, exist_ok=True)
-            shutil.copyfile(source, target)
+        deck_edits.copy_files(files(origin), dest)
         pages = deck_edits.validate(dest, (dest / "index.html").read_bytes())
         record = dict(id=new_id, title=row["title"][:56] + " · 副本", pages=pages, output_format="html",
                       method="copy", stage="draft", status="ready", review_pending=True, revision=1,
