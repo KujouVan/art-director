@@ -74,7 +74,7 @@ python -X utf8 Deck-Art-Director/scripts/install_skill.py doctor --target codex
 
 - 打开 HTML 项目菜单或详情，选择「编辑并保存」。确认工程来源可信后进入编辑器，`Ctrl+S` 写回当前稿，`Ctrl+Shift+S` 另存完整 ZIP。「版本历史」可以恢复以前的内容、素材和运行时。
 - 点封面进入普通放映时，保存只下载副本。通过 `decks/` 发现的旧稿，先选「复制到工作台」，原目录保持不变。直接双击 HTML 时仍由浏览器管理文件写入权限。
-- 先保存手改，再选「交给 Agent 修改」。任务从磁盘当前稿建立，检查并应用前会重新核对版本。详见[保存、恢复与交接](PPT-Art-Director/docs/project-saving.md)。
+- [保存或恢复原稿](PPT-Art-Director/docs/project-saving.md)后，选「交给 Agent 修改」。可以复制文件任务，也可让支持本机命令的宿主领取，交回后先看校样再接收。详见[跨宿主交接指南](PPT-Art-Director/docs/agent-handoff.md)。
 - 在 E 或 M 面板点「导出成品」，生成单个离线放映文件。从本地打开时，选择当前 HTML 所在的文件夹。放映版移除编辑功能，源码仍可手工修改。
 - [动效图集](http://127.0.0.1:8765/#motion) 可调节文字、场景和镜头动作。在线模板学习按需启用。需要持续运动的页面，参考[讲解停留检查](Deck-Art-Director/skills/deck-art-director/image-motion.md#讲解停留)。
 - 另外两个示例为[树荫下的一公里](Deck-Art-Director/decks/city-shade/index.html)和[闭馆前的九十分钟](Deck-Art-Director/decks/quiet-hours/index.html)。

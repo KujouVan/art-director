@@ -33,6 +33,8 @@ for ($n = $start; $n -le $end; $n++) { '{0}/{1}  {2}' -f $n, $lines.Length, $lin
 
 本机唯一整合后的工作台与资源大本营固定位于 `workbench.json` 登记的目录（含风格图集 `library/mrfz` 与 `library/endfield` 和字体库 `library/fonts`）。**严禁在任何临时聊天目录克隆或复制工作台仓库！** 无论当前会话处于哪个工作区沙箱，一律通过本 Skill 自带的 `scripts/pad_cli.py`（通过登记的 url 访问本地 HTTP API）遥控宿主机工作台：
 
+收到工作台 HTML 修改任务或 `task-claim` 领取说明时，转用 Deck Art Director 规范。先核对 `stage=edit` 和工作副本范围。领取成功后仅使用 `result.path` 指向的副本，按 `result.submitArgs` 交回。仅收到手动文件任务时按说明交付，由创作者在工作台检查接收。已有 PPTX 任务沿用下方流程。
+
 1. **通过聊天调度可选后台（工作台 executor.py 调用 codex.exe，项目使用 codex_cli 模式）**：
    - 查看可用风格：`python "<本 Skill 目录>/scripts/pad_cli.py" styles`
    - 导入原稿并等待解析渲染：`python "<本 Skill 目录>/scripts/pad_cli.py" import "<PPTX 绝对路径>" --style mrfz-paper-editorial --strategy native`

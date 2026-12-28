@@ -22,9 +22,11 @@ npm.cmd run build
 npm.cmd test
 npm.cmd run test:ui
 python -B -X utf8 tests/edit_workbench.py
+python -B -X utf8 tests/handoff_workbench.py
 ```
 
 - `tests/edit_workbench.py` 另用真实快速排版和浏览器渲染，在临时目录验证 HTML 覆盖、另存、交接、恢复和旧稿保护。需先在仓库根目录运行 `python -X utf8 install.py` 初始化公开字体，保留相邻的 `Deck-Art-Director/`。不调用模型。
+- `tests/handoff_workbench.py` 在临时用户目录安装两个宿主的 Skill 脚本，验证工作台重启、CLI 领取、文件交回、校样、两次接收和后续重试。改稿由本地脚本模拟，不启动模型。`web/studio-handoff.js` 由工作台和经典视图共用。
 - 修改 `src/` 后执行构建，或用 `npm.cmd run watch` 监听并手动刷新浏览器。发布时一并保留构建文件、字体许可和第三方声明。
 - `src/main.tsx` 管理主题和项目页，`Navigation.tsx` 管理顶栏。`Projection.tsx` 使用 Embla 切换封面，Motion 控制入场与切换，`Plot.tsx` 绘制装饰图形。Radix 负责菜单，cmdk 负责快速打开，Lucide 和 Inter 提供图标及西文。
 - `web/home-start.js` 启动新版。React 通过 `src/bridge.ts` 订阅 `web/portfolio.js` 的项目摘要。两套视图共用原有按钮处理器、任务接口和删除保护。新增项目动作时在原来的项目渲染处定义即可。
