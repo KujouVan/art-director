@@ -1,0 +1,61 @@
+{"faces": 1, "errors": []}
+本地工作台已准备好，未注册任何宿主。
+.............................................s.....s.................................[提示] --reclaim 已停用，不会结束其他工作台。
+.....s..........................................
+----------------------------------------------------------------------
+Ran 133 tests in 6.787s
+
+OK (skipped=3)
+PASS: another process on a random port cannot recover the same workspace
+PASS: CLI reused data directory on non-default port
+PASS: --reclaim did not kill the active workspace
+................
+----------------------------------------------------------------------
+Ran 16 tests in 1.034s
+
+OK
+✔ project order, filters, search and dates never overwrite native data (5.67942ms)
+✔ starred items use project IDs, not names, and ignore missing projects (1.634093ms)
+✔ recent previews honor the active category even when sorted by name (0.580042ms)
+ℹ tests 3
+ℹ suites 0
+ℹ pass 3
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 181.402977
+PASS: PowerPoint import, legacy strategy, native and static page controls
+PASS: menu guards, deletion and cancellation, two project formats, accessibility
+PASS: saved theme, two projection styles, carousel keys, reduced motion and narrow layouts
+PASS: both embedded labs hide the unstyled frame and track the selected theme
+PASS: empty library, both list retries, new project link and classic fallback
+PASS: real intake and trash endpoints, simulated creation worker
+PASS real E save, stale editor refused, both ZIP copies independent
+PASS real M save, independent viewer export and fresh browser reopen
+PASS task from current revision, checked adoption, restore as r5
+PASS protected import and edit using the bundled legacy E/M runtime
+PASS CLI lists r5 and hands the restored current deck to an isolated task
+PASS ZIP contents, save-as, stale tab copy, external deck and initial job unmodified
+PASS E text, M split, shake, both panels undo/redo, native text undo and branch
+PASS cancel, quota, refresh, draft recovery, single undo to opened HTML
+PASS save-as preserves target, failed close and external edits are not marked saved
+PASS delayed write, in-flight edit, saved checkpoint, shared file handle and post-save recovery
+PASS external update protected, old draft retained
+PASS real browser download, clean offline reopen and animated playback
+PASS presenter step visibility and clean draft
+{"split":true,"canvas":true,"crossfade":true,"seek12":true,"restore12":true,"seek21":true,"restore21":true,"seek23":true,"restore23":true,"seek34":true,"restore34":true,"seek43":true,"restore43":true,"export":true,"rapid":true,"fallback":true,"editor":true,"studio":true,"white":true,"reduced":true}
+PASS five presets, monotone timing, inverse, fixed hit, same pose, no extra zoom, invalid keys
+Sonar at 1.5 s: before/after {
+  x: -9.015044073658375,
+  y: 4.340576776205884,
+  r: -0.2591825171176783,
+  z: 1.1512941424398686,
+  light: 0
+} {
+  x: -3.3884749806879477,
+  y: 1.6314879536645672,
+  r: -0.09741865569477849,
+  z: 1.0568667676157122,
+  light: 0
+}

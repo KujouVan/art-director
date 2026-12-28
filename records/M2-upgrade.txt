@@ -1,0 +1,14 @@
+Starting from 8169e82
+PASS baseline standard install, two hosts, path contains Chinese and spaces
+PASS 43 ZIP files agree with both the Git patch and local sources
+PASS codex upgraded both plugins, CLI entry points, root and both registration checks
+PASS intentionally retained legacy skill flags a registration conflict while new files match
+PASS antigravity upgraded both plugins, CLI entry points, root and both registration checks
+PASS samples of user files and legacy skills preserved
+Starting from M1
+PASS baseline standard install, two hosts, path contains Chinese and spaces
+PASS 43 ZIP files agree with both the Git patch and local sources
+PASS codex upgraded both plugins, CLI entry points, root and both registration checks
+PASS intentionally retained legacy skill flags a registration conflict while new files match
+PASS antigravity upgraded both plugins, CLI entry points, root and both registration checks
+PASS samples of user files and legacy skills preserved

@@ -1,0 +1,2 @@
+PASS auto-started local service, single JSON on stdout, diagnostics on stderr
+PASS gated independent run, mock executable saw correct cwd, stdin, CLI options; one process, one candidate, unchanged original

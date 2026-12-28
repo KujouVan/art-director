@@ -1,0 +1,9 @@
+PASS independent installed host entry points and capability checks
+PASS project create retries did not repeat local rendering
+PASS antigravity claimed and blocked another writer
+PASS restart, duplicate submit and frozen ZIP provenance
+PASS real rendering and proof, restart, explicit acceptance exactly once, revision 2
+PASS codex claimed and blocked another writer
+PASS restart, duplicate submit and frozen ZIP provenance
+PASS real rendering and proof, restart, explicit acceptance exactly once, revision 3
+PASS both hosts saw previous work; no model calls

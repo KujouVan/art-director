@@ -1,0 +1,4 @@
+Files 38 original bytes 19346600 snapshot bytes x 5 96733020
+Five saves ms [452.8, 311.3, 450.8, 529.5, 336.1] median 450.8
+18.45 MiB original, 92.25 MiB history, no change on identical save
+PASS restored from full sample after 5 saves

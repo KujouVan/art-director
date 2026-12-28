@@ -1,14 +1,1 @@
-# Preserve the exact bytes of packaged third-party dependencies and fixtures.
 * -text
-*.png binary
-*.jpg binary
-*.webp binary
-*.woff binary
-*.woff2 binary
-*.ttf binary
-*.wav binary
-
-# Check the Windows workbench sources with their original CRLF endings.
-PPT-Art-Director/** whitespace=trailing-space,space-before-tab,cr-at-eol
-# These files are emitted verbatim by Vite, including upstream license text.
-PPT-Art-Director/web/workbench/** linguist-generated=true -whitespace
