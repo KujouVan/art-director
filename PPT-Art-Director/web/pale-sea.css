@@ -413,10 +413,6 @@ select {
 .empty h2 {
   font-family: var(--display);
 }
-#executor {
-  margin: 0;
-  padding: 8px clamp(16px, 4vw, 64px);
-}
 .source-badge {
   display: inline-block;
   margin: 4px 0;

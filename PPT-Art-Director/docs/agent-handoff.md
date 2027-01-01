@@ -2,6 +2,12 @@
 
 先从项目详情选择「编辑并保存」，按 Ctrl+S，确认改动已经写回。打开「交给 Agent 修改」，核对起始版本，写清修改范围。例如「只改第二页，保留第一页标题和手调动效」。建立任务副本后，选择适合当前宿主的方式。
 
+## 先确认当前工作区
+
+新版首页从右上角「环境」打开「宿主与交接」。经典首页直接点顶栏的环境状态。工作区指向本次改稿的数据目录，插件登记指向该宿主平时使用的程序目录。两者可以不同。环境面板只读，不安装、更新或切换插件。
+
+「复制领取说明」会带上当前程序的脚本和工作区绝对路径。请在能访问这两个目录的本机对话中使用，保留完整命令和返回的 `submitArgs`。即使另一个工作台正在运行，也只会联系指定工作区。工作区离线时需要先重开原窗口。切勿把包含本机路径的领取说明贴到公开渠道。
+
 ## 选择交接方式
 
 | 条件 | 在工作台操作 | 如何接收 |
@@ -72,6 +78,16 @@ Get-Content -Encoding UTF8 -LiteralPath $claim.result.path
 $send = $claim.result.submitArgs
 python -X utf8 $cli @send --summary '已调整第二页，请复核'
 ```
+
+要连接已打开的桌面工作台，在仓库根目录运行下列命令。使用同一程序附带的脚本，避免旧插件不认识新参数。
+
+```powershell
+$cli = 'PPT-Art-Director/skills/ppt-art-director/scripts/pad_cli.py'
+$workspace = (Resolve-Path -LiteralPath 'M4-Workspace').Path
+python -X utf8 $cli capabilities --workspace $workspace
+```
+
+下表命令可选 `--workspace <数据目录绝对路径>`。指定后只连接该目录已登记且仍在运行的实例，不使用终端继承的 `PAD_DATA`、`PAD_PORT` 或默认端口启动服务。每次调用都核对程序目录、数据目录和实例。连接期间切换实例返回 `WORKSPACE_CHANGED`，原任务仍需重新核对。未带该参数时保留原有启动行为。
 
 ## 接口约定
 

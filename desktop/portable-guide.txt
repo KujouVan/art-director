@@ -1,0 +1,29 @@
+Art Director  /  M5  /  Windows x64 便携试用版
+
+完整解压到可写目录，双击上一级的 ArtDirector.exe。不要直接从压缩包内启动。
+请使用实际目录。启动器会拒绝路径中包含目录联接或符号链接的入口。
+首开会准备三个可编辑示例，空库会收录示例自带的 Noto Sans SC，不会安装系统字体。
+试试《深海声呐》→ 编辑并保存，E 编辑画面，M 调整动效。
+Ctrl+S 保存，Ctrl+Shift+S 另存可编辑工程，导出得到单个离线放映 HTML。
+
+同步和备份
+  Data 保存项目、修订记录、图库、字体与设置。请备份整个 Data。
+  Cache 为可重建缓存，关窗后可以清理。请勿把正在使用的工作目录作为公开包发布。
+  升级时先解压新版本到另一目录，关窗后将原 Data 复制过去。旧目录可保留用于回退。
+  只在新版本首次打开前复制，不要将两个 Data 合并。回退前请先另存新版改动。
+  搬家前先完成 Agent 交接，再关闭工作台并移动整个目录。重新打开后复制新的领取命令。
+  外部素材目录、系统字体与宿主登录不随包移动，资源库中的失效目录可选「重新定位」。
+
+运行环境
+  随包包含 Python、Node、预编译工作台和依赖。首次启动无需下载开发工具。
+  桌面使用系统 .NET Framework 4.x 和 WebView2。缺少组件时也可双击 App/Open-Web.cmd 使用浏览器。
+  浏览器模式请先保存并关闭网页，再在提示窗口中结束服务。
+  HTML 预览和播放验收需 Edge 或 Chrome。导出后的放映 HTML 可在浏览器离线打开。
+  生成基础 PPTX 无需 Office，原生渲染和放映需要桌面 PowerPoint。视频抽帧需 FFmpeg。
+  文字 PDF 使用 pypdf 提取，不含 OCR。AI 功能另需对应宿主、登录和服务。
+  「环境 → 宿主与交接」可查看相关状态。ArtDirector.exe --check 将诊断写入 Cache/diagnostics.json。
+  不会自动登记或更新插件，不设置开机启动。请仅打开可信工程。
+
+组件声明
+  版本与文件校验见 App/portable.json 和 App/desktop/portable-requirements.lock。
+  Python、Node、WebView2 及依赖的许可和声明保留在各自的 Runtime 或 App 子目录。

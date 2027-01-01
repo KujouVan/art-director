@@ -2,7 +2,7 @@
 
 **建议顺序**　先让现有插件可靠地保存和交接，再让两个入口共享资源和宿主能力，最后验证 Windows 发行。桌面容器的小规模实验可提前做，不能替代对工程读写的验证。
 
-**进度 · 2026-12-28**　Linux 基线、[M1 源码保存](ACCEPTANCE.md#m1-source)和 [M2 源码接力](ACCEPTANCE.md#m2-source)已复测。M2 的本机测试使用两个插件入口和脚本改稿，真实跨宿主接力仍待验收。M0–M2 的 Windows 实机验证尚未完成。M3 至 M5 保留为计划。
+**进度 · 2026-12-29**　Linux 基线、[M1 源码保存](ACCEPTANCE.md#m1-source)和 [M2 源码接力](ACCEPTANCE.md#m2-source)已复测。M2 的本机测试使用两个插件入口和脚本改稿，真实跨宿主接力仍待验收。[M3 共享资源与离线交付](ACCEPTANCE.md#m3-source)已在 Windows 独立源码副本复测，覆盖 M1、M2 主要回归。正式宿主、私库全量及 Office 保留为独立验收项。[M4 单窗口工作台](ACCEPTANCE.md#m4-library)已在 Windows WebView2 中完成项目库、新建 PPTX 和 HTML、放映与编辑返回、浏览器接力和导出测试。[M4 宿主与交接](ACCEPTANCE.md#m4-hosts)已完成只读检测和指定工作区的领取、交回与重启验证。图形化安装更新、真实模型接力仍待验证。M5 尚未实施。
 
 ## 1. 里程碑与退出条件
 

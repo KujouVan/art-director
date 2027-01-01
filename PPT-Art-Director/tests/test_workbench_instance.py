@@ -61,6 +61,34 @@ class InstanceTests(unittest.TestCase):
         self.assertEqual(call.call_args.args[0], "http://127.0.0.1:8877/")
         self.assertEqual(Path(json.loads(out.getvalue())["root"]), self.directory)
 
+    def test_explicit_workspace_requires_live_matching_registration_without_starting(self):
+        hint = self.directory / ".server.json"
+        target = str(self.directory)
+        expected = dict(root=target, code_root=str(app.ROOT), instance="current", version="0.4.0")
+        with patch.dict(os.environ, PAD_DATA=str(self.directory / "another"), PAD_PORT="not-a-port"), \
+                patch.object(pad_cli, "_load_workbench_meta", return_value=self.meta), \
+                patch.object(pad_cli, "_http") as call, \
+                patch("subprocess.run", side_effect=AssertionError("unexpected bootstrap")), \
+                patch("subprocess.Popen", side_effect=AssertionError("unexpected server")):
+            with self.assertRaises(ValueError):
+                pad_cli.ensure_server(workspace=".")
+            for raw in ("", "{", '{"port":false,"instance":"current"}'):
+                hint.write_text(raw, "utf8")
+                with self.assertRaises(RuntimeError):
+                    pad_cli.ensure_server(workspace=target)
+            call.assert_not_called()
+            hint.write_text(json.dumps(dict(port=8765,instance="current")), "utf8")
+            for wrong in (dict(root=str(self.directory.parent)), dict(instance="old"),
+                          dict(code_root=str(self.directory)), dict(code_root=None)):
+                call.return_value = {**expected, **wrong}
+                with self.assertRaises(RuntimeError):
+                    pad_cli.ensure_server(workspace=target)
+            call.return_value = expected
+            result = pad_cli.ensure_server(workspace=target)
+            self.assertEqual(result["instance"], "current")
+            self.assertEqual(result["root"], target)
+            self.assertEqual(result["url"], "http://127.0.0.1:8765/")
+
     def test_root_lock_precedes_recovery_and_survives_stale_file(self):
         from scripts.workbench_instance import exclusive
         with exclusive(self.directory), patch.object(app, "DATA", self.directory), \

@@ -1,0 +1,69 @@
+/* One target workspace, independent of the installed host bindings. */
+body:has(#host-panel[open]) {overflow:hidden}
+#host-panel {
+  --inset:clamp(16px,3.2vw,32px);
+  margin:auto; padding:0; width:min(676px,94vw); max-height:90dvh; max-width:none;
+  border:1px solid var(--edge,#ccc); border-radius:4px; box-shadow:0 20px 80px #0004;
+  background:var(--side,#fff); color:var(--text,#13151a);
+  font:14px/1.6 var(--ad-face,"Microsoft YaHei UI",sans-serif); overscroll-behavior:contain;
+}
+#host-panel::backdrop {background:#080d1599; backdrop-filter:blur(5px)}
+#host-panel :is(h2,h3,p,form) {margin:0}
+#host-panel .hosts-head {
+  position:sticky; top:0; background:var(--side,#fff); display:flex; align-items:center;
+  gap:12px; padding:19px var(--inset) 16px; z-index:1;
+}
+#host-panel h2 {margin-right:auto; font:750 23px/1.3 var(--ad-display,"Microsoft YaHei UI",sans-serif)}
+#host-panel button {
+  margin:0; height:34px; display:flex; align-items:center; gap:7px;
+  padding:0 9px; background:none; border:1px solid var(--edge,#ccc); color:inherit;
+  font:inherit; font-size:13px; border-radius:3px; box-shadow:none; white-space:nowrap;
+}
+#host-panel form button {width:32px; padding:0; justify-content:center; font-size:23px; border-color:transparent}
+#host-panel button:hover {background:var(--hover,#efefef)}
+#host-panel button:focus-visible {outline:2px solid var(--focus,#865800); outline-offset:2px}
+#host-panel svg {width:16px; height:16px; fill:none; stroke:currentColor; stroke-width:1.8}
+#hosts-status:not(:empty) {padding:16px var(--inset) 32px}
+#host-panel .hosts-source {
+  border-left:6px solid var(--signal,#fff100); background:var(--lift,#f1f1ee);
+  padding:14px var(--inset) 15px calc(var(--inset) - 6px);
+}
+#host-panel .hosts-source > div,.hosts-heading {
+  display:flex; align-items:center; justify-content:space-between; gap:6px; flex-wrap:wrap;
+}
+#hosts-version,.hosts-source p,#host-panel .hosts-binding,#hosts-cli,#host-panel footer p {
+  color:var(--sub,#555b60); font-size:13px;
+}
+#host-panel code,.handoff-tools .hosts-binding code {
+  font:13px/1.55 var(--ad-mono,Consolas,monospace); overflow-wrap:anywhere; white-space:pre-wrap; user-select:all;
+}
+#host-panel #hosts-workspace {display:block; margin:4px 0; font-size:15px; font-weight:600}
+#hosts-list {padding:0 var(--inset)}
+.hosts-row {padding:18px 0; border-bottom:1px solid var(--thin,#ddd)}
+#host-panel h3 {font:700 20px/1.4 var(--ad-face,"Microsoft YaHei UI",sans-serif)}
+.hosts-heading strong {font-size:13px; color:var(--sub,#555b60); display:flex; align-items:center; gap:7px}
+.hosts-heading strong::before {content:""; width:8px; height:8px; background:currentColor; transform:rotate(45deg)}
+.hosts-row[data-registration="matched"] strong::before {background:#13966a; border-radius:50%}
+.hosts-row[data-registration="mismatch"] strong {color:var(--focus,#865800)}
+.hosts-row[data-registration="mismatch"] strong::before {background:linear-gradient(90deg,currentColor 38%,transparent 38% 62%,currentColor 62%)}
+.hosts-facts {display:flex; flex-wrap:wrap; gap:2px 18px; margin:8px 0 3px; font-size:13px}
+.hosts-facts span:last-child {margin-left:auto; color:var(--soft,#43494d)}
+#host-panel #hosts-cli {padding:13px var(--inset) 16px}
+#host-panel footer {padding:16px var(--inset) 20px; background:var(--bg,#f7f7f5)}
+#host-panel footer p {margin-top:4px}
+.handoff-tools .hosts-binding {overflow-wrap:anywhere}
+@media(max-width:570px) {
+  #host-panel .hosts-head {gap:6px}
+  #host-panel h2 {font-size:19px}
+  #host-panel h3 {font-size:17px}
+  .hosts-facts span:last-child {flex-basis:100%; margin-left:0}
+  #host-panel #hosts-workspace {font-size:14px}
+}
+@media(max-width:365px) {
+  #host-panel svg {display:none}
+  #host-panel button {font-size:12px; padding:0 6px}
+}
+@media(prefers-reduced-motion:no-preference) {
+  #host-panel[open] {animation:hosts-open .16s ease-out}
+  @keyframes hosts-open {from {opacity:0; transform:translateY(6px)}}
+}

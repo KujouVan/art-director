@@ -12,6 +12,8 @@
     <link rel="stylesheet" href="/atlas.css" />
     <link rel="stylesheet" href="/portfolio.css" />
     <link rel="stylesheet" href="/art-library.css" />
+    <link rel="stylesheet" href="/asset-browser.css" />
+    <link rel="stylesheet" href="/host-panel.css" />
     <script src="/home-start.js"></script>
   </head>
   <body>
@@ -22,11 +24,36 @@
       <nav>
         <button id="library-tab" class="active">风格图集</button
         ><button id="atlas-tab">动效图集</button><button id="project-tab">我的项目</button>
+        <button id="asset-tab" aria-haspopup="dialog">资源库</button>
       </nav>
-      <button id="host-status" popovertarget="executor" aria-label="查看创作环境状态">本地</button>
+      <button id="host-status" aria-haspopup="dialog" aria-label="宿主与交接">本地</button>
       <button class="primary" id="studio-launch"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M3 10h14M10 3v14"/></svg>新建项目</button>
     </header>
-    <div id="executor" class="notice" role="status" popover></div>
+    <dialog id="host-panel" aria-labelledby="hosts-title">
+      <div class="hosts-head">
+        <h2 id="hosts-title">宿主与交接</h2>
+        <button id="hosts-refresh" type="button">
+          <svg aria-hidden="true" viewBox="0 0 24 24"><path d="M21 3v6h-6M3 21v-6h6M21 9a9.5 9.5 0 0 0-17-3M3 15a9.5 9.5 0 0 0 17 3"/></svg>重新检测
+        </button>
+        <form method="dialog"><button type="submit" aria-label="关闭宿主与交接">×</button></form>
+      </div>
+      <p id="hosts-status" role="status"></p>
+      <div id="hosts-body" hidden>
+        <div class="hosts-source">
+          <div><b>当前工作区</b><span id="hosts-version"></span></div>
+          <code id="hosts-workspace"></code>
+          <p>复制的领取命令只连接这里，不更改插件原有绑定。</p>
+          <p id="hosts-runtime" hidden></p>
+        </div>
+        <div id="hosts-list"></div>
+        <p id="hosts-cli"></p>
+        <footer>
+          <strong>把 HTML 稿交给对话修改</strong>
+          <p>在项目详情点「交给 Agent 修改」，填写范围并建立副本。选「Skill 领取或派发」，把领取说明粘贴到对话。交回后，由你检查并接收。</p>
+          <p>WorkBuddy、DSH 和其他宿主也可复制说明。需能访问本机文件并运行 Python。</p>
+        </footer>
+      </div>
+    </dialog>
     <div id="ad-root"></div>
     <main>
       <aside id="art-rail">
@@ -291,6 +318,7 @@
       accept="image/png,image/jpeg,image/webp"
     /><input type="file" id="ppt-picker" hidden accept=".pptx" />
     <div id="toast" role="status"></div>
+    <script src="/asset-browser.js"></script>
     <script src="/art-library.js"></script>
     <script src="/app.js"></script>
     <script src="/motion.js"></script>

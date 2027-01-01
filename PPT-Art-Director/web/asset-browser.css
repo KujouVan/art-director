@@ -1,0 +1,119 @@
+/* A contact sheet with one fixed inspection column. Both home pages open this dialog. */
+body:has(#asset-browser[open]) {overflow:hidden}
+#asset-browser,#res-form {
+  margin:auto; padding:0; border:1px solid var(--edge,#cacaca); border-radius:4px;
+  color:var(--text,#141519); background:var(--bg,#f7f7f5);
+  font:14px/1.52 var(--ad-face,"Microsoft YaHei UI",sans-serif);
+  box-shadow:0 18px 75px #0003; max-width:none; max-height:none;
+}
+#asset-browser {width:min(1460px,95vw); height:min(880px,92dvh); overflow:hidden}
+#asset-browser[open] {display:grid;grid-template-rows:auto minmax(0,1fr)}
+#asset-browser::backdrop,#res-form::backdrop {background:#080d15a1;backdrop-filter:blur(5px)}
+#asset-browser :is(button,input,select,textarea) {
+  font:inherit;color:inherit;line-height:1.45;background:var(--side,#fff);border:1px solid var(--edge,#ddd);
+  border-radius:3px;padding:8px 11px;box-shadow:none;min-width:0;max-width:100%;height:auto;margin:0
+}
+#asset-browser * {box-sizing:border-box}
+#asset-browser [hidden] {display:none!important}
+#asset-browser button {cursor:pointer;display:inline-flex;align-items:center;justify-content:center;gap:6px}
+#asset-browser button:hover {background:var(--hover,#eee);color:var(--text,#101214)}
+#asset-browser button:disabled {opacity:.5;cursor:default}
+#asset-browser :is(button,input,textarea,select):focus-visible {outline:2px solid var(--focus,#8a6400);outline-offset:2px}
+#asset-browser :is(h2,h3,p) {margin:0;text-align:left;overflow-wrap:anywhere}
+#asset-browser :is(h3,h2) {font:700 20px/1.36 var(--ad-display,sans-serif);letter-spacing:0}
+#asset-browser .res-top {display:flex;align-items:center;gap:14px;padding:14px 22px;border-bottom:1px solid var(--thin,#ddd)}
+#asset-browser h2 {font-size:24px;margin-right:auto;display:flex;align-items:center;gap:11px}
+#asset-browser h2:before {content:"";background:var(--signal,#fff100);width:8px;height:23px;transform:skew(-16deg)}
+#asset-browser .res-signal {background:var(--signal,#fff100);color:var(--on-signal,#101214);border:0;font-weight:700}
+#asset-browser .res-signal:hover {filter:brightness(.95)}
+#asset-browser #res-close {font:26px/1 Arial,sans-serif;border:none;background:transparent;padding:4px 6px}
+#asset-browser .res-layout {display:grid;grid-template-columns:clamp(165px,15vw,234px) minmax(0,1fr) clamp(270px,23vw,345px);min-height:0}
+#asset-browser .res-rail,#res-detail {padding:22px;overflow:auto;scrollbar-width:thin;background:var(--side,#fff)}
+#asset-browser .res-rail {display:flex;flex-direction:column;padding:22px 14px;border-right:1px solid var(--thin,#ddd)}
+#res-detail {border-left:1px solid var(--thin,#ddd)}
+#asset-browser :is(.res-caption,.res-hint,.res-meta,.res-notes,small,#res-message,#res-count,#res-page) {
+  font-size:13px; color:var(--sub,#565e68); line-height:1.6; overflow-wrap:anywhere
+}
+#asset-browser .res-caption {margin:0 10px 13px}
+#asset-browser .res-hint {margin:auto 8px 0;padding-top:26px}
+#asset-browser #res-sources button {width:100%;background:none;justify-content:space-between; padding:11px;border:0;text-align:left;overflow-wrap:anywhere}
+#asset-browser #res-sources button:hover {background:var(--lift,#eee)}
+#asset-browser #res-sources button[aria-pressed=true] {font-weight:700;background:var(--lift,#eee);box-shadow:inset 4px 0 var(--signal,#fff100)}
+#asset-browser .res-main {min-height:0;display:flex;flex-direction:column;gap:12px;padding:21px 19px 13px;overflow:hidden}
+#asset-browser :is(.res-tools,.res-buttons,.res-pages,#res-actions) {display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+#asset-browser #res-actions:empty,#asset-browser #res-message:empty {display:none}
+#res-actions strong {margin-right:auto;overflow-wrap:anywhere}
+#res-actions small {width:100%}
+#asset-browser :is(#res-prev,#res-next,#res-actions button) {font-size:13px;padding:6px 11px}
+#asset-browser #res-query {flex:1}
+#asset-browser #res-text {width:100%}
+#res-count {margin-right:auto}
+#res-grid {
+  display:grid;align-content:start;grid-auto-rows:max-content;grid-template-columns:repeat(auto-fit,minmax(min(184px,100%),1fr));
+  gap:14px 10px;overflow:auto;min-height:0;flex:1;scrollbar-width:thin;padding:4px;margin:-4px
+}
+#asset-browser .res-card {border:2px solid transparent;text-align:left;min-width:0;display:block;overflow:hidden;padding:0;max-width:340px;background:var(--side,#fff)}
+#asset-browser .res-card[aria-pressed=true] {border-color:var(--text,#151619)}
+#asset-browser .res-card[aria-pressed=true] strong {box-shadow:inset 5px 0 var(--signal,#fff100)}
+#asset-browser .res-card:hover {border-color:var(--sub,#666)}
+#asset-browser .res-card :is(strong,small) {display:block;padding:0 11px;text-overflow:ellipsis;overflow:hidden;white-space:nowrap}
+#asset-browser .res-card strong {margin:10px 0 4px}
+#asset-browser .res-card small {margin-bottom:9px;font-size:12px}
+#asset-browser :is(.res-card,#res-detail)>:is(img,.res-symbol) {
+  width:100%;height:auto;min-height:0;display:block;aspect-ratio:16/10;object-fit:contain;
+  background:var(--lift,#eee);border:0; border-radius:0
+}
+#asset-browser :is(.res-card,#res-detail)>.res-symbol {
+  display:grid;place-content:center;font:650 21px var(--ad-display,sans-serif);color:var(--soft,#424952);
+  background:linear-gradient(115deg,transparent 70%,var(--thin,#ddd) 70%,var(--thin,#ddd) 78%,transparent 78%),var(--lift,#eee)
+}
+#asset-browser #res-detail>*+* {margin-top:12px}
+#asset-browser #res-detail h3 {font-size:18px}
+#asset-browser #res-detail p {white-space:pre-wrap}
+#asset-browser #res-detail .res-notes {max-height:102px;overflow:auto}
+#asset-browser .res-rights {display:inline-block;font-size:13px;padding:2px 7px;background:var(--lift,#eee)}
+#asset-browser label {display:flex;flex-direction:column;gap:6px;text-align:left;font:600 13px/1.45 var(--ad-face,sans-serif)}
+#asset-browser :is(label,#res-detail)>:is(input,textarea,select) {font-weight:400;width:100%;resize:vertical}
+#asset-browser label.res-allow {flex-direction:row;gap:9px;align-items:center;font-weight:400}
+#asset-browser #res-detail label.res-allow input {width:16px;height:16px;flex-shrink:0;accent-color:var(--solid,#151619)}
+#asset-browser .res-buttons button {font-size:13px}
+#asset-browser .res-empty {grid-column:1/-1; padding:24px; color:var(--sub,#565e68)}
+#asset-browser #res-form {width:min(488px,90vw);max-height:88dvh;padding:26px;overflow:auto}
+#res-form form {display:grid;gap:15px}
+#res-form .res-buttons {justify-content:flex-end}
+#asset-browser :is(#res-error,.res-alert) {color:var(--red,#9d2a20);overflow-wrap:anywhere}
+#asset-browser .res-back {display:none}
+@media(max-width:1050px){
+  #asset-browser .res-layout {grid-template-columns:155px minmax(0,1fr) 265px}
+  #asset-browser .res-main,#res-detail {padding:14px}
+  #res-grid {grid-template-columns:repeat(2,minmax(0,1fr))}
+}
+@media(max-width:800px){
+  #asset-browser {width:98vw;height:97dvh}
+  #asset-browser .res-top {padding:10px 15px;gap:8px}
+  #asset-browser h2 {font-size:19px}
+  #asset-browser .res-layout {grid-template-columns:1fr;grid-template-rows:auto minmax(0,1fr)}
+  #asset-browser .res-rail {padding:4px 9px}
+  #asset-browser #res-sources {display:flex;gap:6px;overflow-x:auto;scrollbar-width:thin}
+  #asset-browser #res-sources button {width:auto;flex:none;white-space:nowrap;padding:8px}
+  #asset-browser #res-sources button[aria-pressed=true] {box-shadow:inset 0 -4px var(--signal,#fff100)}
+  #asset-browser .res-hint,#asset-browser .res-caption,#asset-browser:not(.res-single) #res-detail {display:none}
+  #asset-browser.res-single :is(.res-main,.res-rail) {display:none}
+  #asset-browser.res-single .res-layout {display:flex}
+  #res-detail {flex:1;min-width:0}
+  #asset-browser .res-back {display:inline-flex}
+  #asset-browser #res-detail>img {max-height:30dvh}
+  #asset-browser #res-actions strong {width:100%}
+  #asset-browser #res-actions button {padding:6px 8px}
+}
+
+#asset-browser textarea {min-height:60px;max-height:15dvh}
+#asset-browser label {margin:0}
+
+#asset-browser .res-card img {max-height:none}
+#asset-browser #res-detail {overflow-wrap:anywhere}
+#asset-browser #res-detail .res-allow {line-height:1.5}
+#asset-browser #res-detail .res-buttons {row-gap:8px}
+#asset-browser .res-main {position:relative}
+#asset-browser #res-message {font-size:13px}
+#asset-browser #res-message[data-busy=true] {position:absolute;bottom:11px;left:16px;background:var(--bg,#f7f7f5);padding:5px;z-index:1}

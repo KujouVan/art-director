@@ -1,5 +1,6 @@
 """Set up the public distribution. A host registration is always explicit."""
 import argparse
+import os
 import hashlib
 import importlib.util
 from pathlib import Path
@@ -11,6 +12,7 @@ ROOT = Path(__file__).resolve().parent
 PPT = ROOT / "PPT-Art-Director"
 DECK = ROOT / "Deck-Art-Director"
 PM = PPT / "vendor/ppt-master"
+DATA = Path(os.environ.get("PAD_DATA") or PPT).resolve()
 
 # Fingerprints cover the HTML, runtime and assets of the three shipped examples.
 DEMO_PREVIEWS = {
@@ -38,11 +40,11 @@ def install_demo_previews():
         source = ROOT / "docs/demo-previews" / slug
         # Same local ID as art_studio.existing().
         key = "d-" + hashlib.sha256(slug.encode()).hexdigest()[:16]
-        cache = PPT / "library/project-previews" / key
+        cache = DATA / "library/project-previews" / key
         files = ("motion.webp", "cover.webp")
         if cache.exists() or not all((source / name).is_file() for name in files):
             continue
-        if folder.resolve() != folder or not cache.resolve().is_relative_to(PPT):
+        if folder.resolve() != folder or not cache.resolve().is_relative_to(DATA):
             continue
         if demo_digest(folder) == expected:
             cache.mkdir(parents=True)
@@ -61,7 +63,7 @@ def install():
                         default="workbench")
     parser.add_argument("--upgrade", action="store_true", help="Replace installed plugin files in the selected host")
     args = parser.parse_args()
-    if not (PPT / "library/fonts/catalog.json").is_file():
+    if not (DATA / "library/fonts/catalog.json").is_file():
         run(PPT / "scripts/font_library.py", "import", DECK / "decks/city-shade/assets/fonts")
     install_demo_previews()
     if args.target == "workbench":

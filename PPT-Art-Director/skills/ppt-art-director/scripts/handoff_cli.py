@@ -27,6 +27,7 @@ COMMANDS = {
 def register(sub):
     for name, help_text in COMMANDS.items():
         p = sub.add_parser(name, help=help_text, description=help_text)
+        p.add_argument("--workspace", help="只连接这个已打开的工作区，使用绝对路径，不自动启动其他工作台")
         p.add_argument("--request-id", help="同一操作重试时沿用原编号，默认自动生成")
         if name == "project-create":
             p.add_argument("--title", required=True)
@@ -97,6 +98,8 @@ def _run(args, request, connect, http):
     if type(server.get("handoff_protocol")) is not int or server["handoff_protocol"] != 1:
         return dict(protocol=1, operationId=request, ok=False, error=dict(
             code="PROTOCOL_MISMATCH", message="工作台不支持接力协议 1，请先更新工作台、重新登记插件并重启服务"))
+    if server.get("instance"):
+        fields["workspaceInstance"] = server["instance"]
     if op in ("task.claim", "task.submit"):
         _receipt(server, fields, request if op == "task.claim" else args.claim)
     reply = http(server["url"], "/api/studio/handoff", fields, timeout=480 if op == "review.check" else 120)
@@ -104,7 +107,10 @@ def _run(args, request, connect, http):
             or not isinstance(reply.get("ok"), bool)):
         raise RuntimeError("工作台协议不匹配，请更新底座并重新登记插件")
     if reply["ok"] and op == "task.claim":
-        reply["result"]["submitArgs"] = ["task-submit", args.project, args.task, "--claim", request]
+        submit = ["task-submit", args.project, args.task, "--claim", request]
+        if server.get("instance"):
+            submit.extend(["--workspace", server["root"]])
+        reply["result"]["submitArgs"] = submit
     return reply
 
 

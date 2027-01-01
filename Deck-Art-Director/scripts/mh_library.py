@@ -15,7 +15,8 @@ from pathlib import Path
 from urllib.parse import urlsplit
 
 ROOT = Path(__file__).resolve().parents[1]
-CACHE = ROOT / ".tmp/mh-cache"
+CACHE = (ROOT.parent.parent / "Cache/mh-cache" if (ROOT.parent / "portable.json").is_file()
+         else ROOT / ".tmp/mh-cache")
 TOKEN = r"[a-zA-Z0-9_][a-zA-Z0-9_-]{0,79}"
 BASE = "https://motionharness.top/templates/t/"
 LINK = re.compile(r"(?:https://(?:www\.)?motionharness\.top/templates/t/)?(" + TOKEN +

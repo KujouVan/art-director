@@ -10,7 +10,7 @@
     requestId = 0,
     busy = false;
   const format = () => f.output.value;
-  let lastFormat, htmlStyle, pptStyle;
+  let lastFormat, htmlStyle, pptStyle, styleChoices = [];
   const show = (s, yes) => {
     $(s).hidden = !yes;
   };
@@ -73,7 +73,7 @@
     };
   }
   const chooser = $("#studio-chooser");
-  const choices = $("#chooser-grid");
+  const choiceGrid = $("#chooser-grid");
   const samples = $(".studio-refs");
   const advanced = $("#studio-advanced");
   const intensities = $("#strength-options");
@@ -95,8 +95,8 @@
     return item;
   }
   function styleTiles(web) {
-    const options = web ? [null,...state.styles] : state.styles;
-    const picked = state.styles.find(s=>s.id===f.style.value);
+    const options = web ? [null,...styleChoices] : styleChoices;
+    const picked = styleChoices.find(s=>s.id===f.style.value);
     const short = options.slice(0,3);
     show("#style-direction", !web && !!picked?.description);
     $("#style-direction").textContent = picked?.description || "";
@@ -107,14 +107,14 @@
       samples.replaceChildren(...short.map(s=>styleTile(s,false)));
     }
     for (const b of samples.children) b.setAttribute("aria-pressed",String(b.dataset.id === f.style.value));
-    $("#browse-styles").textContent = "全部风格（" + state.styles.length + "）";
+    $("#browse-styles").textContent = "全部风格（" + styleChoices.length + "）";
   }
   $("#browse-styles").onclick = () => {
-    const all = format() === "html" ? [null,...state.styles] : state.styles;
-    choices.replaceChildren(...all.map(s=>styleTile(s,true)));
+    const all = format() === "html" ? [null,...styleChoices] : styleChoices;
+    choiceGrid.replaceChildren(...all.map(s=>styleTile(s,true)));
     chooser.showModal();
-    choices.scrollTop = 0;
-    choices.querySelector('[aria-pressed="true"]')?.scrollIntoView({block:"nearest"});
+    choiceGrid.scrollTop = 0;
+    choiceGrid.querySelector('[aria-pressed="true"]')?.scrollIntoView({block:"nearest"});
   };
   function demo(b, explicit=false) {
     if (b.disabled || (reduced.matches && !explicit)) return;
@@ -182,7 +182,7 @@
       if (lastFormat === "html") htmlStyle = f.style.value;
       if (lastFormat === "pptx") pptStyle = f.style.value;
       const automatic = f.style.querySelector('option[value=""]');
-      automatic.hidden = automatic.disabled = !web;
+      automatic.hidden = automatic.disabled = !web && styleChoices.length > 0;
       f.style.value = web ? htmlStyle : pptStyle;
       lastFormat = format();
     }
@@ -203,7 +203,7 @@
     show("#notes-choice", ai);
     show("#ai-options", ai);
     show("#cover-choice", web);
-    show("#style-options", !quick);
+    show("#style-options", !quick && styleChoices.length > 0);
     show("#theme-choice", quick);
     show("#web-options", web);
     show("#reference-choice", ai);
@@ -218,7 +218,7 @@
     f.intensity.querySelector("[value=cinematic]").disabled = quick;
     if (quick && f.intensity.value === "cinematic") f.intensity.value = "standard";
     $("#notes-label").textContent = kind === "topic" ? "主题说明与设计要求" : "补充要求";
-    if (!quick) styleTiles(web);
+    if (!quick && styleChoices.length) styleTiles(web);
     if (web) reflectMotion(still,quick);
     show("#local-motion-picks", web && ai && !still && f.motionMode.value === "pick");
     $("#studio-route").textContent = direct
@@ -256,14 +256,15 @@
     form.reset();
     listed = "";
     advanced.open = false;
-    const chosenName = useStyle ? state.styles.find(s => s.id === selected)?.name : "";
+    styleChoices = artLibrary.catalog();
+    const chosenName = useStyle ? styleChoices.find(s => s.id === selected)?.name : "";
     $("#studio-choice-name").textContent = chosenName || "";
     show("#studio-choice-name",!!chosenName);
     $("#studio-error").textContent = "";
     lastFormat = null;
-    pptStyle = selected || state.styles[0]?.id || "";
+    pptStyle = selected || styleChoices[0]?.id || "";
     htmlStyle = useStyle ? selected || "" : "";
-    f.style.replaceChildren(new Option("AI 自主选择", ""), ...state.styles.map((s) => new Option(s.name, s.id)));
+    f.style.replaceChildren(new Option("AI 自主选择", ""), ...styleChoices.map((s) => new Option(s.name, s.id)));
     const picks = $("#local-motion-picks");
     picks.replaceChildren(el("span","选择 1 至 3 个收藏作为参考"));
     for (const style of data.styles) {

@@ -40,6 +40,21 @@ class ProjectPreviews(unittest.TestCase):
         os.utime(self.index, (later, later))
         self.assertIsNone(art_studio.listing()[0]["poster"])
 
+    def test_asset_replaced_without_html_change_expires_poster(self):
+        folder = previews.directory(self.key)
+        folder.mkdir(parents=True)
+        assets = self.deck / "assets"
+        assets.mkdir()
+        image = assets / "a.png"
+        image.write_bytes(b"previous")
+        (folder/"cover.webp").write_bytes(b"still")
+        (folder/"inputs.txt").write_text(previews.inputs(self.deck)[0],'ascii')
+        self.assertIsNotNone(previews.describe(self.key,self.deck))
+        image.write_bytes(b"replaced image")
+        self.assertIsNone(previews.describe(self.key,self.deck))
+        with self.assertRaisesRegex(ValueError, "过期"):
+            art_studio.get(None, "/api/studio/poster/"+self.key+"/cover.webp")
+
     def test_reject_out_of_scope_files(self):
         for key, name in [(self.key, "../index.html"), ("../project", "cover.webp"),
                           (self.key,"index.html"), (None, "cover.webp")]:

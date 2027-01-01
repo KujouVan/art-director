@@ -1,6 +1,6 @@
 import { useLayoutEffect, useRef, type ReactNode } from 'react'
 import * as Menu from '@radix-ui/react-dropdown-menu'
-import { ArrowLeftRight, Moon, Plus, Sun, SunMoon } from 'lucide-react'
+import { ArrowLeftRight, Moon, Plus, Settings2, Sun, SunMoon, Workflow } from 'lucide-react'
 import { invoke, classic, type Section } from './bridge'
 
 const sections = [
@@ -44,6 +44,7 @@ export function Navigation({section, onlyStars, goTo, host, detail, connected, l
         {sections.map(([id,label]) =>
           <button key={id} className="ad-nav" aria-current={current===id?'page':undefined}
             onClick={() => id==='stars'||id==='project' ? goTo(id==='stars') : invoke(id+'-tab')} title={label}>{label}</button>)}
+        <button className="ad-nav" aria-haspopup="dialog" onClick={() => invoke('asset-tab')}>资源库</button>
         <i aria-hidden="true"/>
       </div>
       <div className="ad-utilities">
@@ -53,13 +54,14 @@ export function Navigation({section, onlyStars, goTo, host, detail, connected, l
         </button>
         <Menu.Root modal={false}>
           <Menu.Trigger className="ad-local" aria-label={(host || '本地模式') + '，本地环境与版本'} title={(host || '本地模式') + ' · 环境与版本'}>
-            <i data-ready={connected}/>
+            <Settings2 aria-hidden="true"/><span>环境</span><i data-ready={connected}/>
           </Menu.Trigger>
           <Menu.Portal container={document.getElementById('ad-root')}>
             <Menu.Content className="ad-menu ad-host" side="bottom" align="end" collisionPadding={8} sideOffset={8}>
               <Menu.Label>{host || '本地工作台'}</Menu.Label>
               <p>{detail || '正在连接工作台'}</p>
               <Menu.Separator className="ad-line"/>
+              <Menu.Item className="ad-option" onSelect={() => requestAnimationFrame(() => invoke('host-status'))}><Workflow/>宿主与交接</Menu.Item>
               <Menu.Item className="ad-option" onSelect={() => invoke('studio-launch')}><Plus/>新建项目</Menu.Item>
               <Menu.Item className="ad-option" onSelect={switchTheme}><SunMoon/>{mode}</Menu.Item>
               <Menu.Item asChild><a className="ad-option" href={classic}><ArrowLeftRight/>切换到旧版首页</a></Menu.Item>

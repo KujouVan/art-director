@@ -75,18 +75,32 @@ function button(text, fn, cls) {
 }
 async function refresh() {
   state = await api("/api/state");
-  selected = selected || state.styles[0]?.id;
   drawStyles();
   drawLibrary();
   drawProjects();
   window.portfolio?.loaded("ppt");
 }
 function drawStyles() {
-  artLibrary.rail();
+  const styles = artLibrary.catalog();
+  if (!styles.some(s => s.id === selected)) selected = styles[0]?.id;
+  artLibrary.rail(styles);
+  for (const node of document.querySelectorAll("#art-rail .inbox, #library-panel > :not(#gallery)"))
+    node.hidden = !styles.length;
 }
 function drawLibrary(refs) {
   const s = state.styles.find((s) => s.id === selected);
-  if (!s) return;
+  const gallery = $("#gallery");
+  gallery.replaceChildren();
+  if (!s) {
+    const empty = el("div", undefined, "empty");
+    empty.append(
+      el("h2", "从参考图创建第一个风格"),
+      el("p", "选择图片或导入本机文件夹，之后就能在新建项目时选用。"),
+      button("导入参考图", newStyleWizard, "primary"),
+    );
+    gallery.append(empty);
+    return;
+  }
   artLibrary.header(s);
   $("#style-name").textContent = s.name;
   $("#style-description").textContent = s.description;
@@ -104,8 +118,6 @@ function drawLibrary(refs) {
   if (tj)
     $("#stats").textContent +=
       ` · 标注 ${tj.done}/${tj.total}（${tj.status === "running" ? "进行中" : tj.status === "failed" ? "失败：" + tj.error : "完成"}）`;
-  const gallery = $("#gallery");
-  gallery.replaceChildren();
   if (!refs.length) {
     const n = el("div", undefined, "empty");
     if (artLibrary.filtered() || s.read_only) {
@@ -245,6 +257,7 @@ function editRef(ref) {
         await api("/api/tags", {
           style: selected,
           file: ref.file,
+          sha256: ref.sha256,
           tags: tags(),
         });
         $("#editor").close();
@@ -511,11 +524,10 @@ function drawProjects() {
       },
     ]),
   );
-  $("#executor").textContent = state.executor?.available ? state.executor.detail : chatExecutionHint;
   const host = $("#host-status");
-  host.textContent = state.executor?.available ? "Codex 就绪" : "本地模式";
+  host.textContent = state.executor?.available ? "已检测到 Codex CLI" : "本地模式";
   host.classList.toggle("connected", !!state.executor?.available);
-  host.title = $("#executor").textContent;
+  host.title = state.executor?.available ? state.executor.detail : chatExecutionHint;
   $("#projects").replaceChildren();
   for (const p of state.projects) {
     const card = el("article", undefined, "project");

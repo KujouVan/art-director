@@ -30,10 +30,14 @@ const artLibrary = (() => {
     thumb.className = ref ? "style-preview" : "style-preview art-missing";
     return thumb;
   }
-  function rail() {
+  // Keep user-created styles editable even before their first import.
+  function catalog() {
+    return state.styles.filter(s => s.references.length || s.path.replaceAll("\\", "/").includes("/styles/custom/"));
+  }
+  function rail(styles) {
     const box = $("#styles");
     const scroll = [box.scrollLeft, box.scrollTop, document.querySelector("aside").scrollTop];
-    const buttons = state.styles.map(style => {
+    const buttons = styles.map(style => {
       const b = el("button",undefined,"style-choice");
       b.dataset.style = style.id;
       b.title = style.name;
@@ -149,5 +153,5 @@ const artLibrary = (() => {
   window.addEventListener("scroll", () => {
     if (popup.matches(":popover-open")) popup.hidePopover();
   },{passive:true});
-  return { rail, header, filter, clear, sample, thumbnail, photo, tags, filtered:()=>!!(query||category) };
+  return { catalog, rail, header, filter, clear, sample, thumbnail, photo, tags, filtered:()=>!!(query||category) };
 })();

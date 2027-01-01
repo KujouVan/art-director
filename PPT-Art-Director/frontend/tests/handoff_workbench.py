@@ -1,8 +1,9 @@
 """Exercise installed host scripts through a real workbench restart. No vendor calls."""
-from contextlib import contextmanager
+from contextlib import contextmanager, ExitStack
 import importlib.util
 import json
 import os
+import shutil
 from pathlib import Path
 import subprocess
 import sys
@@ -28,15 +29,16 @@ def install_to(home):
 
 
 @contextmanager
-def server():
+def server(workspace=None):
+    workspace = workspace or data
     process = subprocess.Popen(
-        [sys.executable, "-B", "-X", "utf8", "app.py"], cwd=ROOT, env=dict(env, PAD_PORT="0"),
+        [sys.executable, "-B", "-X", "utf8", "app.py"], cwd=ROOT, env=dict(env, PAD_PORT="0", PAD_DATA=str(workspace)),
         stdout=subprocess.PIPE, stderr=subprocess.STDOUT, encoding="utf8", errors="replace")
     try:
         for _ in range(200):
             if process.poll() is not None:
                 raise RuntimeError(process.stdout.read())
-            hint = data / ".server.json"
+            hint = workspace / ".server.json"
             if hint.is_file():
                 info = json.loads(hint.read_text("utf8"))
                 if info["pid"] == process.pid:
@@ -51,9 +53,9 @@ def server():
         process.stdout.close()
 
 
-def cli(script, *args, error=None):
+def cli(script, *args, error=None, caller=None):
     proc = subprocess.run([sys.executable, "-B", "-X", "utf8", script, *args], cwd=data,
-                          env=env, capture_output=True, encoding="utf8", timeout=90)
+                          env=caller or env, capture_output=True, encoding="utf8", timeout=90)
     assert proc.returncode == (2 if error else 0), (proc.stdout, proc.stderr)
     reply = json.loads(proc.stdout)
     assert "secret" not in proc.stdout and reply["protocol"] == 1
@@ -66,12 +68,36 @@ def cli(script, *args, error=None):
 
 root = ROOT / "test-artifacts"
 root.mkdir(exist_ok=True)
-with tempfile.TemporaryDirectory(dir=root, prefix="handoff-test-") as tmp:
-    data = Path(tmp).resolve()
-    home = data / "隔离 用户"
+with tempfile.TemporaryDirectory(dir=root, prefix="handoff-test-") as tmp, ExitStack() as stack:
+    base = Path(tmp).resolve()
+    data = base / "当前 工作区 'A'"
+    data.mkdir()
+    home = base / "隔离 用户"
     env = dict(os.environ, HOME=str(home), USERPROFILE=str(home), PAD_DATA=str(data), DAD_ROOT=str(DECK))
     env.pop("PAD_PORT", None)
     codex, antigravity = install_to(home)
+
+    # Installed skills must also work before a server exists. No prompt or task credentials.
+    def assets(script, *args):
+        return json.loads(subprocess.check_output([sys.executable,"-B","-X","utf8",script,"assets",*args],
+                                                  env=env,cwd=data,timeout=30))
+
+    sample = data / '公开测试 B'
+    sample.mkdir()
+    (sample/'封面.webp').write_bytes((ROOT.parent/'docs/demo-previews/city-shade/cover.webp').read_bytes())
+    sid = assets(codex,'add',str(sample),'--type','reference')['id']
+    rows = assets(antigravity,'search','--source',sid)
+    assert rows == assets(codex,'search','--source',sid)
+    assert rows['total'] == 1 and rows['items'][0]['permission'] == 'reference'
+    assets(antigravity,'remove',sid)
+    assert not (data/'.server.json').exists()
+    print('PASS installed host CLIs share the same isolated resources without a running server',flush=True)
+    # Keep a second live service with the same source but a different data root.
+    # The external shell actively points at B while the window is showing A.
+    other = base / "原工作区 B"
+    old_port = stack.enter_context(server(other))
+    wrong = dict(env, PAD_DATA=str(other), PAD_PORT=old_port)
+    pinned = ("--workspace", str(data))
     with server():
         hosts = cli(codex, "capabilities")["hosts"]
         assert all(hosts[name]["registration"] == "matched" for name in ("codex", "antigravity"))
@@ -89,21 +115,41 @@ with tempfile.TemporaryDirectory(dir=root, prefix="handoff-test-") as tmp:
         assert row.get("revision") == 1, row
         task = cli(codex, "task-create", key, "--scope", "只改第二页，保留首页", "--base", row["base"])
         take = ("task-claim", key, task["id"], "--base", row["base"])
-        claimed = cli(antigravity, *take, "--host", "antigravity", "--request-id", "take-1")
-        cli(codex, *take, "--host", "codex", error="TASK_BUSY")
+        mirror = other / "studio-projects" / key
+        shutil.copytree(data / "studio-projects" / key, mirror)
+        before = (mirror / "record.json").read_bytes()
+        claim = (*take, "--host", "antigravity", "--request-id", "take-1", *pinned)
+        claimed = cli(antigravity, *claim, caller=wrong)
+        assert claimed["submitArgs"][-2:] == list(pinned)
+        assert Path(claimed["path"]).is_relative_to(data)
+        cli(codex, *take, "--host", "codex", *pinned, error="TASK_BUSY", caller=wrong)
+        # The mirror has the same ids but a different file identity after copy.
+        # Its original task must stay stale and unclaimed.
+        duplicate = cli(codex, "task-status", key, task["id"], caller=wrong)
+        assert duplicate["state"] == "stale" and not duplicate["host"], duplicate
         print("PASS isolated registrations, one project for two retries, one successful claim", flush=True)
+    # Termination can leave the previous instance hint behind. A failed
+    # connection must not replace the hint, start a service or touch B.
+    hint = data / ".server.json"
+    stale = hint.read_bytes() if hint.exists() else None
+    cli(antigravity, *claim, caller=wrong, error="WORKBENCH_UNAVAILABLE")
+    cli(antigravity, *claimed["submitArgs"], caller=wrong, error="WORKBENCH_UNAVAILABLE")
+    assert (hint.read_bytes() if hint.exists() else None) == stale
+    assert (mirror / "record.json").read_bytes() == before
+    print("PASS closed workspace refused claim and submit without switching or cold start", flush=True)
     with server() as port:
-        again = cli(antigravity, *take, "--host", "antigravity", "--request-id", "take-1")
+        again = cli(antigravity, *claim, caller=wrong)
         assert again["path"] == claimed["path"]
         file = Path(again["path"]).parent / "deck/index.html"
         assert file.is_relative_to(data)
         file.write_text(file.read_text("utf8").replace("旧稿内容", "交接后内容"), "utf8")
-        sent = cli(antigravity, *again["submitArgs"], "--summary", "第二页已调整，请检查标题")
+        sent = cli(antigravity, *claimed["submitArgs"], "--summary", "第二页已调整，请检查标题", caller=wrong)
         assert sent["state"] == "submitted"
         assert cli(antigravity, *again["submitArgs"], "--summary", sent["summary"])["candidate"] == sent["candidate"]
         file.write_text("changed after submit", "utf8")
         assert cli(codex, "project-open", key)["revision"] == 1
-        subprocess.run(["node", "tests/handoff.mjs", port, key, sys.executable, str(codex)], cwd=ROOT / "frontend",
+        subprocess.run(["node", "tests/handoff.mjs", port, key, sys.executable, str(other), old_port],
+                       cwd=ROOT / "frontend",
                        env=env, check=True, timeout=540)
     with server():
         assert cli(antigravity, "task-status", key, task["id"])["state"] == "accepted"
@@ -112,4 +158,6 @@ with tempfile.TemporaryDirectory(dir=root, prefix="handoff-test-") as tmp:
         assert cli(antigravity, "project-open", key)["revision"] == 3
         html = (data / "studio-projects" / key / "published/index.html").read_text("utf8")
         assert "交接后内容" in html and "首页已确认" in html
-        print("PASS service restart, replaying first acceptance left revision 3 and both edits intact")
+        assert (mirror / "record.json").read_bytes() == before
+        assert "旧稿内容" in (mirror / "published/index.html").read_text("utf8")
+        print("PASS service restart, both edits intact in r3, overlapping project and task in B untouched")

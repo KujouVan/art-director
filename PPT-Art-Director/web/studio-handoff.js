@@ -6,8 +6,8 @@ window.studioHandoff = (() => {
     stale: "原稿已变化", cancelled: "已结束", failed: "执行未完成", expired: "领取已超时", interrupted: "执行已中断",
   };
   const registration = {
-    matched: "本机插件已匹配", partial: "插件未完整登记", missing: "未发现插件登记", unverified: "插件登记未核实",
-    mismatch: "插件指向其他工作台", modified: "插件和源码有差异", legacy: "检测到同名旧 Skill", unknown: "宿主能力未验证",
+    matched: "已匹配当前程序", partial: "登记不完整", missing: "未发现插件", unverified: "无法核实登记",
+    mismatch: "指向其他工作台", modified: "版本或文件有差异", legacy: "检测到同名旧 Skill", unknown: "宿主能力未验证",
   };
   const bar = (...nodes) => {
     const group = el("div", undefined, "actions");
@@ -63,6 +63,79 @@ window.studioHandoff = (() => {
       status.textContent = "浏览器未允许自动复制。已选中说明，按 Ctrl+C 复制。";
     }
   }
+
+  // The panel is shared by the React environment menu and the classic header.
+  const hostPanel = $("#host-panel");
+  const inspect = $("#hosts-refresh");
+  function hostRow(key, info) {
+    const row = el("section", undefined, "hosts-row");
+    row.dataset.host = key;
+    row.dataset.registration = info.registration;
+    const heading = el("div", undefined, "hosts-heading");
+    heading.append(el("h3", names[key]), el("strong", registration[info.registration] || registration.unknown));
+    const installed = result => result == null ? "未验证" : result ? "已安装" : "未找到";
+    const facts = el("div", undefined, "hosts-facts");
+    facts.append(el("span", "PPT 插件 " + installed(info.pptSkill)), el("span", "HTML 插件 " + installed(info.deckSkill)));
+    const actions = info.dispatch ? "可复制说明或启动独立任务" : "可复制领取说明";
+    facts.append(el("span", actions));
+    row.append(heading, facts);
+    if (info.binding) {
+      const path = el("p", undefined, "hosts-binding");
+      path.append("插件指向 ", el("code", info.binding));
+      row.append(path);
+    }
+    return row;
+  }
+
+  let latestCheck = 0;
+  async function detect() {
+    const check = ++latestCheck;
+    const status = $("#hosts-status");
+    const body = $("#hosts-body");
+    inspect.disabled = true;
+    status.textContent = "正在核对本机插件…";
+    try {
+      const result = await request("capabilities");
+      if (check !== latestCheck) return;
+      if (!result.workspace) throw Error("请重启新版工作台。");
+      $("#hosts-workspace").textContent = result.workspace;
+      $("#hosts-version").textContent = "Art Director " + result.version;
+      const runtime = result.portable;
+      const detail = $("#hosts-runtime");
+      detail.hidden = !runtime;
+      if (runtime) {
+        $("#hosts-version").textContent += " · M5 便携版";
+        detail.textContent = [
+          "内置 Python " + runtime.python, "Node " + runtime.node,
+          runtime.dotnet && runtime.webview ? "桌面窗口可用" : "仅浏览器模式",
+          runtime.browser ? "已找到渲染浏览器" : "缺少 Edge / Chrome，无法验收 HTML",
+          runtime.powerpoint ? "已检测到 PowerPoint" : "无法原生渲染 PPTX",
+          runtime.ffmpeg ? "已检测到 FFmpeg" : "视频抽帧需 FFmpeg"
+        ].join(" · ");
+      }
+      $("#hosts-list").replaceChildren(...["codex","antigravity"].map(key => hostRow(key, result.hosts[key])));
+      $("#hosts-cli").textContent = result.hosts.codex.cliFound
+        ? "已检测到 Codex CLI。登录、模型权限和看图能力未验证。独立任务需另外确认，可能消耗额度。"
+        : "未检测到 Codex CLI。可复制领取说明给对话，或使用手动交接。";
+      status.textContent = "";
+      body.hidden = false;
+    } catch (e) {
+      if (check !== latestCheck) return;
+      body.hidden = true;
+      status.textContent = "暂时无法核对宿主。请确认工作台正在运行后重新检测。" + e.message;
+    } finally {
+      if (check === latestCheck) inspect.disabled = false;
+    }
+  }
+  inspect.onclick = detect;
+  $("#host-status").onclick = () => {
+    if (hostPanel.open) return;
+    $("#hosts-body").hidden = true;
+    hostPanel.showModal();
+    detect();
+  };
+
+  const quote = value => "'" + value.replaceAll("'", "''") + "'";
 
   async function open(p, id, act, link) {
     const args = { project: p.id, task: id };
@@ -122,7 +195,7 @@ window.studioHandoff = (() => {
         const files = el("div");
         files.append(el("p", "将任务粘贴到能读取本机文件的对话中。Agent 完成后，回到这里检查并应用。"),
           preview(path), bar(copy, action("检查并应用修改", manual)));
-        if (capabilities) {
+        if (capabilities?.workspace) {
           const tools = el("div", undefined, "handoff-tools");
           const modes = el("div", undefined, "handoff-modes");
           modes.setAttribute("role", "group");
@@ -155,15 +228,18 @@ window.studioHandoff = (() => {
             const features = capabilities.hosts[host];
             dispatch.hidden = !features.dispatch;
             const mode = features.dispatch ? "可尝试独立任务，登录与模型权限未验证。" : "请复制到本机对话，由宿主主动领取。";
-            hint.textContent = registration[features.registration] + "。" + mode;
-            const cli = "'" + capabilities.cli.replaceAll("'", "''") + "'";
-            instruction.value = "请先执行下方命令领取本机 Art Director 修改任务。仅在 ok 为 true 时，按 result.path 里的指引修改副本。"
-              + "完成后用同一脚本加 result.submitArgs 中的参数交回，不要替我接收。遇到错误请停止并告诉我。\n"
-              + "python -X utf8 " + cli + " task-claim " + p.id + " " + id + " --base " + task.base + " --host " + host;
+            hint.textContent = registration[features.registration] + "。本次只连接当前工作区。" + mode;
+            const python = capabilities.portable ? "& " + quote(capabilities.portable.pythonPath) + " -E -s -B" : "python";
+            instruction.value = "请在本机 PowerShell 执行下面的命令，使用指定脚本和工作区。仅在 ok 为 true 时，按 result.path 里的指引修改副本。"
+              + "完成后用同一解释器、同一脚本和完整的 result.submitArgs 交回，不要替我接收。遇到错误请停止并告诉我。\n"
+              + python + " -X utf8 " + quote(capabilities.cli) + " task-claim " + p.id + " " + id + " --base " + task.base
+              + " --host " + host + " --workspace " + quote(capabilities.workspace);
           };
           hosts.onchange = select;
           select();
-          tools.append(hosts, hint, preview(instruction),
+          const target = el("p", undefined, "hosts-binding");
+          target.append("本次工作区 ", el("code", capabilities.workspace));
+          tools.append(hosts, hint, target, preview(instruction),
             bar(button("复制领取说明", () => copyText(instruction, feedback)), dispatch));
           panel.append(modes, tools);
         }

@@ -27,3 +27,14 @@ Deck-Art-Director/motion-library/*
 !Deck-Art-Director/motion-library/structural-layers/
 !Deck-Art-Director/motion-library/editorial-trace/
 !Deck-Art-Director/motion-library/two-ink-register/
+
+# Local registry, labels and generated indexes can contain private data.
+**/.resources/
+
+# M4 user-owned projects and revisions, independent from the build cache.
+/M4-Workspace/
+
+# Local portable builds and private workspace copies
+/dist/
+/Local/
+/QA/

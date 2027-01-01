@@ -8,19 +8,25 @@ import time
 from urllib.parse import urlsplit
 
 
-def ensure(root, configured_url, get_version):
+def ensure(root, configured_url, get_version, *, workspace=None):
     root = Path(root).resolve()
     if not (root / 'app.py').is_file():
         raise RuntimeError(f'工作台目录已移动或缺少 app.py，请重新登记。{root}')
-    data = Path(os.environ.get('PAD_DATA') or root).resolve()
+    # A copied handoff command may run from another installation's shell.
+    # It is attach-only: never start a server or fall back to an unrelated port.
+    if workspace is None and (root.parent / 'portable.json').is_file():
+        workspace = root.parent.parent / 'Data'
+    pinned = workspace is not None
+    if pinned and not Path(workspace).is_absolute():
+        raise ValueError('请使用领取说明中的完整工作区路径')
+    data = Path(workspace if pinned else os.environ.get('PAD_DATA') or root).resolve()
     address = urlsplit(configured_url)
     if (address.scheme != 'http' or address.hostname not in ('127.0.0.1', 'localhost')
             or address.username is not None or address.path not in ('', '/') or address.query or address.fragment):
         raise RuntimeError('工作台地址必须是本机 HTTP 地址')
-    port = int(os.environ.get('PAD_PORT') or address.port or 8765)
-    if not 1 <= port <= 65535:
+    port = None if pinned else int(os.environ.get('PAD_PORT') or address.port or 8765)
+    if not pinned and not 1 <= port <= 65535:
         raise RuntimeError('工作台端口无效')
-    url = f'http://127.0.0.1:{port}/'
 
     def probe(endpoint, instance=None):
         try:
@@ -36,6 +42,7 @@ def ensure(root, configured_url, get_version):
         if instance and (not isinstance(info, dict) or info.get('instance') != instance):
             return None
         if not (isinstance(info, dict) and info.get('version') and info.get('root')
+                and (not pinned or info.get('code_root'))
                 and Path(info['root']).resolve() == data
                 and Path(info.get('code_root') or info['root']).resolve() == root):
             raise RuntimeError(f'端口冲突，{endpoint} 属于其他工作台或无法确认目录。'
@@ -48,14 +55,20 @@ def ensure(root, configured_url, get_version):
     try:
         hint = json.loads((data / '.server.json').read_text('utf-8'))
         live_port, instance = hint['port'], hint['instance']
-        if (type(live_port) is int and 1 <= live_port <= 65535 and live_port != port
-                and isinstance(instance, str) and instance and not os.environ.get('PAD_PORT')):
+        if (type(live_port) is int and 1 <= live_port <= 65535 and isinstance(instance, str) and instance
+                and (pinned or (live_port != port and not os.environ.get('PAD_PORT')))):
             old = probe(f'http://127.0.0.1:{live_port}/', instance)
             if old:
+                if pinned:
+                    old['instance'] = instance
                 return dict(status='online', **old)
     except (OSError, KeyError, TypeError, ValueError):
         pass
 
+    if pinned:
+        raise RuntimeError('指定工作区未打开或登记已过期，请打开原工作台后重试。没有切换工作区。')
+
+    url = f'http://127.0.0.1:{port}/'
     live = probe(url)
     if live:
         return dict(status='online', **live)

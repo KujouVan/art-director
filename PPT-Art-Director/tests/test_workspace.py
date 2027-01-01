@@ -139,7 +139,7 @@ class WorkspaceTests(unittest.TestCase):
         from unittest.mock import patch
         folder=app.style_path('constructivism')
         Image.new('RGB',(20,20),'red').save(folder/'references/stable.png')
-        app.scan_style('constructivism')
+        app.index_style('constructivism')
         before=(folder/'references.json').stat().st_mtime_ns
         with patch.object(app.hashlib,'sha256',side_effect=AssertionError('unexpected hash')), patch.object(app,'write_json',side_effect=AssertionError('unexpected write')):
             app.scan_style('constructivism')
@@ -149,7 +149,7 @@ class WorkspaceTests(unittest.TestCase):
         import threading
         folder=app.style_path('constructivism')
         Image.new('RGB',(20,20),'red').save(folder/'references/stable.png')
-        app.scan_style('constructivism')
+        app.index_style('constructivism')
         started=threading.Event(); done=threading.Event()
         def scan():
             started.set(); app.scan_style('constructivism'); done.set()
@@ -226,6 +226,7 @@ class WorkspaceTests(unittest.TestCase):
     def test_public_reference_omits_stat_cache(self):
         folder=app.style_path('constructivism')
         Image.new('RGB',(20,20),'red').save(folder/'references/public.png')
+        app.index_style('constructivism')
         rows=app.scan_style('constructivism')
         self.assertTrue(rows)
         self.assertTrue(all('_stat' not in r for r in rows))
@@ -337,6 +338,7 @@ class WorkspaceTests(unittest.TestCase):
         sid='constructivism';folder=app.style_path(sid)
         file=folder/'references/sample.png'
         Image.new('RGB',(30,20),'red').save(file)
+        app.index_style(sid)
         refs={r['file']:r for r in app.scan_style(sid)}
         self.assertEqual(refs['references/sample.png']['status'],'unlabeled')
         data=app.read_json(folder/'references.json');data['references/sample.png']['features']=['contrast'];app.write_json(folder/'references.json',data)

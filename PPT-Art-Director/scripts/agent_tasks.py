@@ -108,6 +108,13 @@ def describe(folder, task, current=None):
         return info
     if current and current["base"] != task["base"]:
         info.update(state="stale", currentRevision=current["revision"])
+    elif not current and task.get("sheet") and task.get("checked_inputs"):
+        # Polling uses cheap file metadata. Downloads and acceptance verify the entire base.
+        try:
+            if studio.project_previews.inputs(folder / "published")[0] != task["checked_inputs"]:
+                info.update(state="stale", currentRevision=task["revision"])
+        except (OSError, ValueError):
+            info.update(state="stale", currentRevision=task["revision"])
     if lease:
         info.update(expires=lease["expires"], background=bool(lease.get("process")))
         if info["state"] in ("expired", "failed", "stale", "interrupted"):
@@ -117,7 +124,7 @@ def describe(folder, task, current=None):
                 info["failure"] = "工作副本已移动或不可读，当前稿仍可使用"
     else:
         info["path"] = str(edits.task_path(folder, task["id"]))
-    if task.get("sheet"):
+    if task.get("sheet") and info["state"] != "stale":
         info["sheet"] = True
     return info
 
@@ -325,6 +332,7 @@ def check(folder, key, digest):
                     edits._plain(sheet)
                     sheet.replace(frozen / "sheet.png")
                     task["sheet"] = hashlib.sha256((frozen / "sheet.png").read_bytes()).hexdigest()
+                    task["checked_inputs"] = studio.project_previews.inputs(folder / "published")[0]
                 task.pop("checkError", None)
                 task["checked"] = digest
                 edits._save_record(folder, rec)
@@ -359,6 +367,7 @@ def download(folder, key, digest, kind):
         if kind == "candidate":
             return studio.deck_zip(root / "deck"), "application/zip", "candidate.zip"
         if kind == "task-proof" and task.get("sheet") and task.get("checked") == digest:
+            _check_base(folder, task, task["base"])
             edits._plain(root / "sheet.png")
             png = (root / "sheet.png").read_bytes()
             if hashlib.sha256(png).hexdigest() != task["sheet"]:

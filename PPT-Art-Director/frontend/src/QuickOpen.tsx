@@ -1,6 +1,6 @@
 import { useEffect, useRef } from 'react'
 import { Command } from 'cmdk'
-import { AudioLines, CornerDownLeft, File, Layers, Plus, Search, Type, Upload, X } from 'lucide-react'
+import { AudioLines, CornerDownLeft, File, FolderOpen, Layers, Plus, Search, Type, Upload, X } from 'lucide-react'
 import { invoke, shelf } from './bridge'
 import type { Project } from './model'
 
@@ -10,6 +10,7 @@ const links = [
   ['library-tab', '风格图集', Layers],
   ['atlas-tab', '动效图集', AudioLines],
   ['font-tab', '字体库', Type],
+  ['asset-tab', '资源库', FolderOpen],
 ] as const
 
 // Native dialog keeps the same focus and Escape behavior as the editor and intake form.

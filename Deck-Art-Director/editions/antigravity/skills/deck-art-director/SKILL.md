@@ -84,6 +84,7 @@ python -X utf8 "$DAD\scripts\list_assets.py" fonts --cjk --limit 30
 python -X utf8 "$DAD\scripts\list_assets.py" fonts --query "Bebas"
 ```
 
+- 工作台与脚本共用 `PAD_DATA`。多来源按需运行 `list_assets.py search --query "关键词"`，查字用 `search --type font --text "本页原句"`。`--cjk` 仅粗筛。只用用户确认过的 `approved` 来源。不要代为授权或传播私库路径和标注。对独立 HTML 副本用 `list_assets.py copy 来源编号 资源编号 --deck "副本绝对路径"`，按返回的相对路径引用文件。
 - **深度平面美术风格**（适合强设计/游戏/工业/海报感演示）：读取 `list_assets.py styles` 列出的 `style_yaml` 和 `example_paths`。精选包的 `references_manifest` 中相对路径以 `PPT-Art-Director` 为根目录。
 - **精选 Bold 模板库**（适合常规汇报/发布会/创意提案）：参考 `{{SUITE_ROOT}}\Deck-Art-Director\upstream\frontend-slides-main\bold-template-pack\selection-index.json` 与 `STYLE_PRESETS.md`。
 
@@ -95,7 +96,9 @@ python -X utf8 "$DAD\scripts\list_assets.py" fonts --query "Bebas"
 
 ---
 
-## 2. 初始化工程（自动装配离线运行时与字体）
+## 2. 初始化工程（离线运行时与已获准字体）
+
+`--fonts` 只装入本机字库中已确认许可且能唯一匹配的字体。核对返回的 `bundled_fonts`，只有 `bundled` 已装入。缺字、重名或许可待确认时说明影响，选择可用字体后重新试排。
 
 ```powershell
 $DAD = '{{SUITE_ROOT}}\Deck-Art-Director'

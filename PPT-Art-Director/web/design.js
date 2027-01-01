@@ -88,7 +88,8 @@ async function openDesign(p, keep = false) {
   }
   form.append(el("h2", "设计方式"), modeBar, modeHelp);
   const styles = el("div", undefined, "design-styles");
-  for (const s of state.styles) {
+  const choices = artLibrary.catalog();
+  for (const s of choices) {
     const b = button(
       "",
       () => {
@@ -122,12 +123,12 @@ async function openDesign(p, keep = false) {
     b.append(el("b", s.name));
     styles.append(b);
   }
-  form.append(
+  if (choices.length) form.append(
     el("h2", "视觉风格"),
     el("p", "选择本项目的设计语言，参考图由 Art Director 按内容挑选。"),
     styles,
-    el("h2", "字体搭配"),
   );
+  form.append(el("h2", "字体搭配"));
   const fonts = el("div", undefined, "design-fonts");
   for (const [role, label] of [
     ["title_font", "标题字体"],
@@ -213,7 +214,7 @@ async function openDesign(p, keep = false) {
     fonts.hidden = auto;
     modeHelp.textContent = auto
       ? "AI 根据原稿内容选择风格与字体；你仍可填写要求，并确认封面。"
-      : "选择下方风格与字体，再填写你的设计要求。";
+      : choices.length ? "选择下方风格与字体，再填写你的设计要求。" : "选择字体，再填写你的设计要求。";
   }
   updateMode();
   const strategy = motionSelect(motionLabels, designDraft.motion_strategy);

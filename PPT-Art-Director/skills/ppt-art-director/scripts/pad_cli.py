@@ -79,12 +79,12 @@ def _check_version_drift(meta, live_version):
     return mismatch
 
 
-def ensure_server(reclaim=False):
+def ensure_server(reclaim=False, *, workspace=None):
     meta = _load_workbench_meta()
     if reclaim:
         print('[提示] --reclaim 已停用，不会结束其他工作台。', file=sys.stderr)
     status = workbench_client.ensure(meta['root'], meta['url'],
-                                     lambda url: _http(url, '/api/version', timeout=3))
+                                     lambda url: _http(url, '/api/version', timeout=3), workspace=workspace)
     return dict(status, edition=meta.get('edition'), installed_version=meta.get('version'),
                 version_mismatch=_check_version_drift(meta, status['version']))
 
@@ -148,6 +148,7 @@ def build_parser():
     handoff_cli.register(sub)
 
     sub.add_parser('ensure', help='确保主工作台服务在线并校验目录与版本')
+    sub.add_parser('assets', help='本地多来源资源查询与管理，使用 assets --help 查看命令')
     sub.add_parser('styles', help='列出所有可用视觉风格')
     sub.add_parser('projects', help='列出已有 PPTX 项目')
     sub.add_parser('html-projects', help='列出可编辑的工作台 HTML 工程、当前版本与任务')
@@ -275,10 +276,18 @@ def build_parser():
 
 
 def main(argv=None):
+    argv = list(sys.argv[1:] if argv is None else argv)
+    if argv[:1] == ['assets']:
+        import subprocess
+        script = _load_workbench_meta()['root'] / 'scripts/assets.py'
+        result = subprocess.run([sys.executable, '-B', '-X', 'utf8', str(script), *argv[1:]])
+        if result.returncode:
+            raise SystemExit(result.returncode)
+        return
     parser = build_parser()
     args = parser.parse_args(argv)
     if args.cmd in handoff_cli.COMMANDS:
-        return handoff_cli.run(args, lambda: ensure_server(reclaim=args.reclaim), _http)
+        return handoff_cli.run(args, lambda: ensure_server(reclaim=args.reclaim, workspace=args.workspace), _http)
     meta = _load_workbench_meta()
     srv = ensure_server(reclaim=args.reclaim)
     root = Path(srv['root'])

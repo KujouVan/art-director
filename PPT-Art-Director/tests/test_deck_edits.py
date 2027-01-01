@@ -68,6 +68,26 @@ class EditTests(unittest.TestCase):
         edits.restore(self.folder, restored["base"], 2)
         self.assertIn("手改", self.index.read_text("utf8"))
 
+    def test_asset_only_change_hides_old_proof_and_rating_without_mutating_project(self):
+        from scripts import project_previews
+        (self.folder/"proof").mkdir()
+        sheet = self.folder/"proof/sheet.png"
+        sheet.write_bytes(b"old proof")
+        studio.update(self.folder, proof_inputs=project_previews.inputs(self.root)[0])
+        self.assertTrue(studio.record_for_browser(self.folder)["proof"])
+        record = self.record.read_bytes()
+        baseline = self.index.read_bytes()
+        self.asset.write_bytes(b"new larger asset")
+        row = studio.record_for_browser(self.folder)
+        self.assertTrue(row["review_pending"])
+        self.assertFalse(row["proof"])
+        self.assertIsNone(row["rating"])
+        with self.assertRaisesRegex(ValueError, "校样"):
+            studio.get(Mock(), "/api/studio/image/" + self.key + "/sheet.png")
+        self.assertEqual(record, self.record.read_bytes())
+        self.assertEqual(baseline, self.index.read_bytes())
+        self.assertEqual(sheet.read_bytes(), b"old proof")
+
     def test_stale_tab_and_changed_asset_are_not_overwritten(self):
         result = edits.save(self.folder, self.base, page("先保存"))
         with self.assertRaises(edits.Conflict):
@@ -100,7 +120,7 @@ class EditTests(unittest.TestCase):
         before = self.record.read_bytes()
         with patch.object(edits.shutil, "disk_usage", return_value=Mock(free=1)), \
                 patch.object(edits.shutil, "copyfile", side_effect=AssertionError("partial copy")):
-            self.assertEqual(edits.save(self.folder, self.base, page())["revision"], 1)
+            self.assertEqual(edits.save(self.folder, self.base, self.index.read_bytes().decode("utf8"))["revision"], 1)
             with self.assertRaisesRegex(ValueError, "空间不足"):
                 edits.save(self.folder, self.base, page("手改"))
             with self.assertRaisesRegex(ValueError, "空间不足"):

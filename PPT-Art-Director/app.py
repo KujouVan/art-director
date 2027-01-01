@@ -2,7 +2,7 @@
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from contextlib import nullcontext
 from pathlib import Path
-from urllib.parse import urlparse, unquote
+from urllib.parse import urlparse, unquote, parse_qs
 from PIL import Image
 import base64, hashlib, io, json, mimetypes, os, re, shutil, subprocess, sys, threading, time, uuid, zipfile
 import yaml
@@ -10,9 +10,13 @@ from version import VERSION, HANDOFF_PROTOCOL, MAX_UPLOAD_BYTES, MAX_JSON_BYTES,
 import executor
 import motion
 import pad_fonts as font_library
+import asset_paths
+import asset_catalog
+import style_refs
+from style_refs import image_info
 
 ROOT = Path(__file__).resolve().parent
-DATA = Path(os.environ.get('PAD_DATA', ROOT)).resolve()
+DATA = asset_paths.data_root()
 STYLES, PROJECTS, LIBRARY = (DATA / n for n in ('styles', 'projects', 'library'))
 def resolve_ppt_master():
     home = Path.home()
@@ -64,7 +68,10 @@ def style_path(sid):
     if pack.is_dir() and (pack/'style.yaml').is_file():
         return pack
     direct = STYLES / sid
-    return direct if direct.exists() else STYLES / 'custom' / sid
+    custom = STYLES / 'custom' / sid
+    if (direct/'style.yaml').is_file() or not (custom/'style.yaml').is_file() and direct.is_dir():
+        return direct
+    return custom
 
 def suggest_style_id(name):
     slug = re.sub(r'[^a-z0-9]+', '-', name.lower(), flags=re.ASCII).strip('-')[:80].rstrip('-')
@@ -183,6 +190,7 @@ def create_style(body):
         if body.get('from_inbox'):
             directories.append(LIBRARY/'inbox')
         result = import_style_images(folder, 'references', body.get('images', []), directories)
+        index_style(sid)
         style = get_style(sid)
     except Exception:
         shutil.rmtree(folder)
@@ -195,13 +203,6 @@ def create_style(body):
             result['warnings'].append('风格已保存，提炼未启动：' + str(exc))
     return dict(**result, style=style, style_job=job)
 
-
-def image_info(path):
-    with Image.open(path) as im:
-        im.verify()
-    with Image.open(path) as im:
-        im.load()
-        return {'width': im.width, 'height': im.height, 'format': im.format}
 
 def validate_style(text, sid):
     if len(text) > 100000:
@@ -222,60 +223,25 @@ def scan_style(sid):
 def _scan_style(sid):
     folder = style_path(sid)
     if folder.parent == LIBRARY/'style-packs':
-        result = []
-        for row in read_json(folder/'references.json', []):
-            r = dict(row)
-            r.update(file='external/'+r['id'], external=True, kind='references',
-                     url='/api/reference/'+sid+'/'+r['id'])
-            if not external_image(sid,r['id']).is_file():
-                r.update(status='invalid',error='原图已移动或不存在')
-            result.append(r)
-        return result
-    refs = read_json(folder / 'references.json', {})
-    found = {}
-    for kind in ('references', 'assets'):
-        for p in sorted((folder / kind).rglob('*')):
-            if not p.is_file() or p.suffix.lower() not in IMAGE_TYPES or not p.resolve().is_relative_to(folder.resolve()):
-                continue
-            rel = p.relative_to(folder).as_posix()
-            stat = p.stat()
-            stamp = {'size':stat.st_size, 'mtime_ns':stat.st_mtime_ns, 'ctime_ns':stat.st_ctime_ns}
-            previous = refs.get(rel, {})
-            if previous.get('_stat') == stamp:
-                found[rel] = previous
-                continue
-            digest = hashlib.sha256(p.read_bytes()).hexdigest()
-            if previous.get('sha256') == digest:
-                found[rel] = {**previous, '_stat':stamp}
-                continue
-            try:
-                dimensions = image_info(p)
-                found[rel] = {'id': digest[:16], 'file': rel, 'sha256': digest, **dimensions,
-                              'status': 'unlabeled', 'page_type': [], 'features': [], 'composition': {},
-                              'notes': '', 'source': '', 'kind': kind, '_stat':stamp}
-            except Exception:
-                found[rel] = {'file': rel, 'status': 'invalid', 'kind': kind, 'error': '图片无法解码', '_stat':stamp}
-    if found != refs:
-        write_json(folder / 'references.json', found)
-    return [{k:v for k,v in row.items() if k!='_stat'} for row in found.values()]
+        return [r for r, _ in style_refs.curated_rows(DATA, folder)]
+    return [{k:v for k,v in row.items() if k != '_stat'}
+            for row, _ in style_refs.ordinary_rows(DATA, folder)]
+
+
+def index_style(sid):
+    """Explicit import or annotation, never invoked while browsing."""
+    with LOCK:
+        folder = writable_style(sid)
+        return style_refs.merge(DATA, folder, write_json)
+
 
 def external_image(sid, rid):
     ident(sid)
-    if not re.fullmatch(r'[CRE][0-9]{4}',rid):
-        raise ValueError('无效的图片编号')
     folder = LIBRARY/'style-packs'/sid
-    rows = read_json(folder/'references.json', [])
+    rows = style_refs.read(asset_paths.checked(DATA, folder/'references.json', allow_missing=True), [])
     ref = next((r for r in rows if r['id']==rid), None)
     if not ref: raise ValueError('图片未登记')
-    collection = 'endfield' if sid.startswith('endfield-') else 'mrfz'
-    config = read_json(LIBRARY/f'{collection}-curated.json', {})
-    cfg_root = Path(config.get('root', f'library/{collection}'))
-    root = (cfg_root if cfg_root.is_absolute() else (DATA / cfg_root)).resolve() / '01_精选参考'
-    raw_p = Path(ref['path'])
-    p = (raw_p if raw_p.is_absolute() else (DATA / raw_p)).resolve()
-    if not p.is_relative_to(root.resolve()) or p.suffix.lower() not in IMAGE_TYPES:
-        raise ValueError('图片不在已登记的精选目录中')
-    return p
+    return style_refs.curated_path(DATA, sid, ref)
 
 def get_style(sid):
     folder = style_path(sid)
@@ -283,7 +249,7 @@ def get_style(sid):
     return {**validate_style(text, sid), 'read_only': folder.parent == LIBRARY/'style-packs', 'yaml': text, 'path': str(folder), 'references': scan_style(sid)}
 
 def all_styles():
-    return [get_style(p.parent.name) for p in sorted((LIBRARY/'style-packs').glob('*/style.yaml'))] + [get_style(p.parent.name) for p in sorted(STYLES.glob('*/style.yaml'))] + [get_style(p.parent.name) for p in sorted((STYLES / 'custom').glob('*/style.yaml'))]
+    return [get_style(p.name) for p in asset_paths.style_dirs(DATA)]
 
 def retrieve(sid, query, limit=6):
     refs = [r for r in scan_style(sid) if r['status'] != 'invalid' and r['kind'] == 'references']
@@ -1040,6 +1006,12 @@ class Handler(BaseHTTPRequestHandler):
                 self.send(job_log(ident(path[len('/api/job-log/'):]))); return
             if path.startswith('/api/versions/'):
                 self.send(list_versions(ident(path[len('/api/versions/'):]))); return
+            if path.startswith('/api/assets/preview/'):
+                _, _, _, _, source, asset = path.split('/')
+                sample = parse_qs(urlparse(self.path).query).get('text', [''])[0]
+                raw = asset_catalog.Library(DATA).preview(source, asset, sample)
+                self.asset_bytes(raw)
+                return
             if path == '/api/fonts':
                 self.send(font_library.catalog(LIBRARY / 'fonts'))
                 return
@@ -1070,8 +1042,23 @@ class Handler(BaseHTTPRequestHandler):
             self.send_header('Content-Security-Policy',"default-src 'self'; img-src 'self' blob:; script-src 'self'; style-src 'self'; object-src 'none'; frame-ancestors 'none'")
             self.send_header('Content-Length',str(len(content)))
             self.end_headers(); self.wfile.write(content)
+        except ConnectionError:
+            # The browser can cancel in-flight previews on navigation or close.
+            return
         except Exception as e:
             self.send({'error':str(e)},400)
+
+    def asset_bytes(self, raw, filename=None):
+        self.send_response(200)
+        self.send_header('Content-Type','application/octet-stream' if filename else 'image/png')
+        self.send_header('X-Content-Type-Options','nosniff')
+        self.send_header('Cross-Origin-Resource-Policy','same-origin')
+        self.send_header('Cache-Control','private, no-store')
+        if filename:
+            self.send_header('Content-Disposition', 'attachment; filename="'+filename+'"')
+        self.send_header('Content-Length',str(len(raw)))
+        self.end_headers()
+        self.wfile.write(raw)
 
     def do_POST(self):
         try:
@@ -1085,20 +1072,36 @@ class Handler(BaseHTTPRequestHandler):
             path = urlparse(self.path).path
             # Candidate rendering can take minutes. The edit service checks
             # its project lock and baseline both before and after rendering.
-            if path in ('/api/studio/apply-edit', '/api/studio/handoff'):
+            if path == '/api/assets/download':
+                filename, raw = asset_catalog.Library(DATA).selected(body.get('source'), body.get('id'))
+                self.asset_bytes(raw, filename)
+                return
+            if path in ('/api/studio/apply-edit', '/api/studio/handoff') or path.startswith('/api/assets/'):
                 request_lock = nullcontext()
             else:
                 request_lock = project_lock(ident(body['project'])) if body.get('project') else LOCK
             with request_lock:
                 result = self.action(path, body)
             self.send(result)
+        except ConnectionError:
+            # The browser can cancel in-flight previews on navigation or close.
+            return
         except Exception as e:
             self.send({'error':str(e)},400)
 
     def action(self,path,b):
+        if path.startswith('/api/assets/'):
+            action = path[len('/api/assets/'):]
+            if action not in ('sources','search','add','relocate','refresh','remove','label'):
+                raise ValueError('未知资源操作')
+            with LOCK if action in ('search','label') else nullcontext():
+                try:
+                    return getattr(asset_catalog.Library(DATA), action)(**b)
+                except OSError:
+                    raise ValueError('资源暂不可读，请检查目录权限') from None
         if path.startswith("/api/studio/"):
             import art_studio
-            return art_studio.post(path, b)
+            return art_studio.post(path, b, server=getattr(self, 'server', None))
         if path in ('/api/slide-objects', '/api/slide-preview', '/api/slide-save'):
             from scripts.slide_editor import edit_slide
             return edit_slide(path, b)
@@ -1125,8 +1128,9 @@ class Handler(BaseHTTPRequestHandler):
             return create_style(b)
         if path == '/api/import-style-folder':
             folder = writable_style(b['style'])
-            scan_style(b['style'])
+            index_style(b['style'])
             result = import_style_images(folder, b.get('kind', 'references'), directories=[b['path']])
+            index_style(b['style'])
             return {**result, 'references': scan_style(b['style'])}
         if path == '/api/synthesize-style':
             writable_style(b['style'])
@@ -1159,15 +1163,20 @@ class Handler(BaseHTTPRequestHandler):
             target = folder / kind / name
             target.parent.mkdir(parents=True,exist_ok=True)
             if not target.exists(): target.write_bytes(content)
+            index_style(sid)
             return {'references':scan_style(sid)}
         if path == '/api/tags':
-            folder = style_path(b['style']); scan_style(b['style'])
-            data = read_json(folder/'references.json')
-            if b['file'] not in data: raise ValueError('图片不存在')
+            folder = writable_style(b['style'])
+            row = next((r for r in scan_style(b['style']) if r['file'] == b['file']), None)
+            if not row or row.get('status') == 'invalid': raise ValueError('图片不存在或不可读取')
+            if b.get('sha256') and b['sha256'] != row['sha256']: raise ValueError('图片已更换，请刷新')
             tags = b['tags']
             for k in ('page_type','features'):
                 if not isinstance(tags.get(k,[]),list) or not all(isinstance(t,str) for t in tags.get(k,[])):
                     raise ValueError('标签需要文字列表')
+            data = index_style(b['style'])
+            if data.get(b['file'], {}).get('sha256') != row['sha256']:
+                raise ValueError('图片已更换，请刷新')
             for k in ('page_type','features','composition','notes','source'):
                 if k in tags: data[b['file']][k] = tags[k]
             data[b['file']]['status'] = 'reviewed'
@@ -1194,6 +1203,7 @@ class Handler(BaseHTTPRequestHandler):
                 name = hashlib.sha256(source.read_bytes()).hexdigest()[:20] + source.suffix.lower()
                 target = folder/'references'/name
                 if not target.exists(): shutil.copy2(source,target); count += 1
+            index_style(b['style'])
             return {'imported':count,'references':scan_style(b['style'])}
         if path == '/api/project':
             if b.get('output_format', 'pptx') != 'pptx':

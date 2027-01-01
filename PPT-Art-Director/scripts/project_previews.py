@@ -1,5 +1,8 @@
 """Local poster and hover sheet. Nothing is written inside a deck or included in exports."""
+import hashlib
 from pathlib import Path
+
+import asset_paths
 import re
 import shutil
 import subprocess
@@ -22,15 +25,49 @@ def directory(key):
     return folder
 
 
+def inputs(deck):
+    """Fast change detection for previews only. Saves still verify all bytes."""
+    index = asset_paths.checked(deck, deck / 'index.html')
+    files = [(index,index.stat())]
+    errors = {}
+    if (deck / 'assets').exists():
+        files.extend(asset_paths.walk(deck / 'assets',errors=errors))
+    if errors:
+        raise ValueError("无法核对预览所用的素材")
+    fingerprint = hashlib.sha256()
+    latest = 0
+    for file, info in sorted(files):
+        latest = max(latest, info.st_mtime_ns)
+        entry = (file.relative_to(deck).as_posix(), info.st_size, info.st_mtime_ns,
+                 info.st_ctime_ns, info.st_ino)
+        fingerprint.update(repr(entry).encode('utf8'))
+    return fingerprint.hexdigest(), latest
+
+
+def proof_changed(folder, rec):
+    if not (rec.get('proof') and rec.get('output_format') == 'html' and rec.get('status') == 'ready'):
+        return False
+    try:
+        marker, latest = inputs(folder/'published')
+        if rec.get('proof_inputs'):
+            return marker != rec['proof_inputs']
+        # Legacy projects have no fingerprint. Never rewrite a record on read.
+        return latest > (folder/'proof/sheet.png').stat().st_mtime_ns
+    except (OSError, ValueError):
+        return True
+
+
 def describe(key, deck):
     folder = directory(key)
     poster = folder / "cover.webp"
     try:
         stamp = poster.stat().st_mtime_ns
-        if stamp < (deck / "index.html").stat().st_mtime_ns:
+        marker, latest = inputs(deck)
+        version = folder / "inputs.txt"
+        if (version.is_file() and marker != version.read_text('ascii')) or stamp < latest:
             return None
         return {"stamp": str(stamp), "motion": (folder / "motion.webp").is_file()}
-    except OSError:
+    except (OSError, ValueError):
         return None
 
 
@@ -53,6 +90,7 @@ def capture(key, deck, engine, position=0.45):
     if not _RENDER.acquire(blocking=False):
         raise ValueError("正在生成其他预览，请稍后重试")
     try:
+        before, _ = inputs(deck)
         target.mkdir(exist_ok=True, parents=True)
         with tempfile.TemporaryDirectory(dir=target) as work:
             tmp = Path(work)
@@ -67,6 +105,9 @@ def capture(key, deck, engine, position=0.45):
                 raise ValueError("未能提取演示画面，请检查 Edge 或 Chrome 和原稿播放情况")
             with Image.open(tmp / "cover.jpg") as poster:
                 poster.save(tmp / "cover.webp", quality=91)
+            if inputs(deck)[0] != before:
+                raise ValueError("素材在生成期间已更新，请重试")
+            (tmp / "inputs.txt").write_text(before, 'ascii')
             motion = target / "motion.webp"
             if (tmp / "23.jpg").is_file():
                 sheet = Image.new("RGB", (6 * 432, 4 * 243))
@@ -79,6 +120,7 @@ def capture(key, deck, engine, position=0.45):
             else:
                 motion.unlink(missing_ok=True)
             (tmp / "cover.webp").replace(target / "cover.webp")
+            (tmp / "inputs.txt").replace(target / "inputs.txt")
         return describe(key, deck)
     finally:
         _RENDER.release()

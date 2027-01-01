@@ -14,52 +14,72 @@ OPERATIONS = ("capabilities", "project.open", "project.create", "task.create", "
               "task.submit", "task.cancel", "task.dispatch", "review.check", "review.accept")
 
 
-def _registration(host):
-    """Read the relevant local registration only. Never load executable plugin code."""
-    home = Path.home()
+def _registration(host, home):
+    """Inspect the two entry points and binding, never execute the installed plugins."""
+    from scripts import install_skill
+
     if host == "codex":
-        root = home / ".codex/skills"
-        ppt, deck = root / "ppt-art-director", root / "deck-art-director"
+        ppt = install_skill.default_codex_dest(home)
+        deck = ppt.parent / "deck-art-director"
         src = studio.DECK
+        spec = studio.ROOT / "editions/codex/SKILL.md"
     else:
-        root = home / ".gemini/config/plugins"
-        ppt = root / "ppt-art-director/skills/ppt-art-director"
-        deck = root / "deck-art-director/skills/deck-art-director"
+        plugins = install_skill.default_antigravity_dest(home).parent
+        ppt = plugins / "ppt-art-director/skills/ppt-art-director"
+        deck = plugins / "deck-art-director/skills/deck-art-director"
         src = studio.DECK / "editions/antigravity"
-    installed = (deck / "SKILL.md").is_file()
-    bound = (ppt / "workbench.json").is_file()
-    if not installed or not bound:
-        return installed, "partial" if installed or bound else "missing"
+        spec = studio.ROOT / "editions/antigravity/skills/ppt-art-director/SKILL.md"
+
+    status = dict(registration="unverified", pptSkill=None, deckSkill=None, binding=None)
     try:
-        meta = json.loads((ppt / "workbench.json").read_text("utf8"))
-        if (not isinstance(meta, dict) or meta.get("edition") != host
-                or Path(meta["root"]).resolve() != studio.ROOT or meta.get("version") != VERSION):
-            return installed, "mismatch"
+        status["pptSkill"] = (ppt / "SKILL.md").is_file()
+        status["deckSkill"] = (deck / "SKILL.md").is_file()
+        config = ppt / "workbench.json"
+        if not config.is_file():
+            status["registration"] = "partial" if status["pptSkill"] or status["deckSkill"] else "missing"
+            return status
+        meta = json.loads(config.read_text("utf-8-sig"))
+        if not isinstance(meta, dict) or not isinstance(meta.get("root"), str):
+            return status
+        bound = Path(meta["root"])
+        if not bound.is_absolute() or "\x00" in meta["root"]:
+            return status
+        # The binding is display data. Do not follow it to inspect unrelated installations.
+        status["binding"] = str(bound)
+        if not (status["pptSkill"] and status["deckSkill"]):
+            return dict(status, registration="partial")
+        if bound != studio.ROOT:
+            return dict(status, registration="mismatch")
+        if meta.get("edition") != host or meta.get("version") != VERSION:
+            return dict(status, registration="modified")
         source = (src / "skills/deck-art-director/SKILL.md").read_bytes()
         expected = source.replace(b"{{SUITE_ROOT}}", str(studio.DECK.parent).encode())
-        if (deck / "SKILL.md").read_bytes() != expected:
-            return installed, "modified"
+        if (ppt / "SKILL.md").read_bytes() != spec.read_bytes() or (deck / "SKILL.md").read_bytes() != expected:
+            return dict(status, registration="modified")
         for name in ("pad_cli.py", "workbench_client.py", "handoff_cli.py"):
-            if (ppt / "scripts" / name).read_bytes() != (studio.ROOT / "skills/ppt-art-director/scripts" / name).read_bytes():
-                return installed, "modified"
+            installed = ppt / "scripts" / name
+            if not installed.is_file() or installed.read_bytes() != (studio.ROOT / "skills/ppt-art-director/scripts" / name).read_bytes():
+                return dict(status, registration="modified")
         if host == "antigravity" and (home / ".gemini/config/skills/deck-art-director").exists():
-            return installed, "legacy"
-        return installed, "matched"
-    except (OSError, ValueError, KeyError, TypeError):
-        return installed, "unverified"
+            return dict(status, registration="legacy")
+        return dict(status, registration="matched")
+    except (OSError, ValueError, TypeError):
+        return status
 
 
-def capabilities():
+def capabilities(home=None):
     found = tasks.codex_available()
     hosts = {}
     for host in tasks.HOSTS:
-        installed, registration = _registration(host) if host in ("codex", "antigravity") else (None, "unknown")
+        info = (_registration(host, home or Path.home()) if host in ("codex", "antigravity")
+                else dict(pptSkill=None, deckSkill=None, binding=None, registration="unknown"))
         hosts[host] = dict(copy=True, claim=True, dispatch=host == "codex" and found,
-                           cliFound=found if host == "codex" else None, deckSkill=installed,
-                           registration=registration, modelReady=None, vision=None, imageGeneration=None)
+                           cliFound=found if host == "codex" else None, **info,
+                           modelReady=None, vision=None, imageGeneration=None)
     cli = studio.ROOT / "skills/ppt-art-director/scripts/pad_cli.py"
     return dict(operations=list(OPERATIONS), hosts=hosts, leaseSeconds=tasks.LEASE_SECONDS,
-                cli=str(cli), automaticRetry=False)
+                cli=str(cli), workspace=str(studio.storage().parent), codeRoot=str(studio.ROOT),
+                version=VERSION, automaticRetry=False)
 
 
 def _create(data, request):
@@ -95,12 +115,15 @@ def _open(folder):
         return data
 
 
-def _execute(data, request):
+def _execute(data, request, server):
     op = data.get("op")
     if op not in OPERATIONS:
         raise Problem("UNKNOWN_OPERATION", "未知操作，请查询 capabilities")
     if op == "capabilities":
-        return capabilities()
+        result = capabilities(getattr(server, "registration_home", None))
+        if runtime := getattr(server, "portable_status", None):
+            result["portable"] = runtime
+        return result
     if op == "project.create":
         return _create(data, request)
     folder = studio.job(data.get("project"))
@@ -135,7 +158,7 @@ def _execute(data, request):
     return action(folder, key, digest)
 
 
-def handle(data):
+def handle(data, *, server=None):
     request = data.get("operationId") if isinstance(data, dict) else None
     envelope = dict(protocol=PROTOCOL, operationId=None, ok=False)
     try:
@@ -144,7 +167,11 @@ def handle(data):
         envelope["operationId"] = request
         if type(data.get("protocol")) is not int or data["protocol"] != PROTOCOL:
             raise Problem("PROTOCOL_MISMATCH", "请更新工作台和宿主插件，当前支持协议 1")
-        return dict(envelope, ok=True, result=_execute(data, request))
+        if "workspaceInstance" in data:
+            expected = getattr(server, "instance_id", None)
+            if not expected or data["workspaceInstance"] != expected:
+                raise Problem("WORKSPACE_CHANGED", "工作台已重启或切换，请在原工作区重试。")
+        return dict(envelope, ok=True, result=_execute(data, request, server))
     except Problem as exc:
         error = exc.error
     except edits.Conflict as exc:

@@ -6,11 +6,12 @@ import json
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 import pad_fonts as font_library
+from asset_paths import data_root
 from font_specimen import add_specimen_arguments, print_specimen
 
 if __name__ == '__main__':
     parser = argparse.ArgumentParser()
-    parser.add_argument('--root', type=Path, default=Path(__file__).resolve().parents[1] / 'library/fonts')
+    parser.add_argument('--root', type=Path, default=data_root() / 'library/fonts')
     sub = parser.add_subparsers(dest='command', required=True)
     imp = sub.add_parser('import')
     imp.add_argument('source', type=Path)

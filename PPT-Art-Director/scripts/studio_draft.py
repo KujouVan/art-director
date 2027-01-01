@@ -91,14 +91,21 @@ def sections(source: Path | None, title: str, text: str, assets: Path):
         elif ext == ".pdf":
             try:
                 import fitz
-            except ImportError as exc:
-                raise ValueError("读取 PDF 需要 PyMuPDF，也可粘贴原文。") from exc
-            with fitz.open(source) as pdf:
-                for i, page in enumerate(pdf, 1):
-                    words = page.get_text().strip()
-                    if not words:
-                        raise ValueError(f"PDF 第 {i} 页没有文本层，请改用 AI 创作")
-                    blocks.append((words, []))
+            except ImportError:
+                # The portable edition ships a pure Python text reader.
+                try:
+                    from pypdf import PdfReader
+                except ImportError as exc:
+                    raise ValueError("读取 PDF 需要 PyMuPDF 或 pypdf，也可粘贴原文。") from exc
+                with source.open("rb") as stream:
+                    pages = [p.extract_text() for p in PdfReader(stream).pages]
+            else:
+                with fitz.open(source) as pdf:
+                    pages = [p.get_text() for p in pdf]
+            for i, words in enumerate(pages, 1):
+                if not words or not words.strip():
+                    raise ValueError(f"PDF 第 {i} 页没有文本层，请改用 AI 创作")
+                blocks.append((words.strip(), []))
         else:
             text = source.read_text(encoding="utf-8-sig")
     if not blocks:

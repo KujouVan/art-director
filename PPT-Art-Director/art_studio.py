@@ -137,6 +137,9 @@ def record_for_browser(folder):
                             method="chat", pages=0, updated_at=0, status="blocked",
                             error="保存中断，已暂停写入。请保留目录并检查恢复点。", location=str(folder))
         rec = load(folder / "record.json")
+        if project_previews.proof_changed(folder, rec):
+            rec.update(proof=False, samples=0, sample_labels=[], font_preview=False,
+                       rating=None, review_pending=True, detail="稿件或素材已变更，请重新检查校样")
     data = {
         k: rec[k]
         for k in (
@@ -168,6 +171,8 @@ def record_for_browser(folder):
         )
         if k in rec
     }
+    if rec.get("font_notice"):
+        data["warning"] = " ".join(filter(None, [rec["font_notice"], data.get("warning")]))
     if rec["status"] in ("waiting", "failed", "interrupted") and rec["method"] != "quick":
         if (folder / "work/task.md").is_file():
             data["task"] = str(folder / "work" / "task.md")
@@ -444,6 +449,8 @@ def get(handler, path):
         from scripts.agent_tasks import download
         return send_bytes(handler, *download(job(key), *parts, kind))
     if kind == "poster" and len(parts) == 1:
+        if not project_previews.describe(key, deck_dir(key)):
+            raise ValueError("预览已过期，请重新生成")
         return send_bytes(handler, project_previews.image(key, parts[0]), "image/webp")
     if kind in ("mh-cover", "mh-video") and not parts:
         return hub_asset(handler, key, kind == "mh-video")
@@ -480,7 +487,7 @@ def get(handler, path):
         and len(parts) == 1
         and re.fullmatch(r"(?:cover-[123]|sheet|contrast|font|sample-\d+|slide-\d+)\.png", parts[0])
     ):
-        if rec.get("review_pending"):
+        if rec.get("review_pending") or project_previews.proof_changed(root, rec):
             raise ValueError("当前修改尚未生成校样")
         name = parts[0]
         if name.startswith("slide-"):
@@ -514,6 +521,7 @@ def command(args, cwd, timeout=180):
     run = subprocess.run(
         [sys.executable, "-B", "-X", "utf8", *map(str, args)],
         cwd=cwd,
+        stdin=subprocess.DEVNULL,
         capture_output=True,
         encoding="utf8",
         errors="replace",
@@ -641,8 +649,26 @@ def create(b, *, creation=None):
     return {"id": key, "output_format": target}
 
 
+def _deck_command(script):
+    """Use a PowerShell-safe absolute interpreter in portable job instructions."""
+    path = DECK / "scripts" / script
+    python = path.suffix == ".py"
+    if not (ROOT.parent / "portable.json").is_file():
+        runner = "python -X utf8" if python else "node"
+        return f'{runner} "{path}"'
+
+    def tool(value):
+        return "'" + str(value).replace("'", "''") + "'"
+
+    runner = (tool(sys.executable) + " -E -s -B -X utf8" if python
+              else tool(ROOT.parent.parent / "Runtime/Node/node.exe"))
+    return f"& {runner} {tool(path)}"
+
+
 def task(folder, rec):
     work = folder / "work"
+    verify = _deck_command("verify_deck.py")
+    components = _deck_command("components.mjs")
     target = rec["output_format"].upper()
     shared = ROOT / "skills/ppt-art-director/references"
     art_refs = ("art-direction.md、image-production.md、quality-review.md" if target == "PPTX" else
@@ -683,7 +709,7 @@ auto 转场按相邻页落实为 crossfade、shutter 或 none。
                 body += "只用本次资料、style-context.json 的 motion_selection.local 与原创。按用途选用，不重复查库。\n"
             if rec["stage"] == "author":
                 if refs["mode"] != "free":
-                    body += f'按需查 node "{DECK / "scripts/components.mjs"}" --brief 或指定 ID。可组合或原创。\n'
+                    body += f'按需查 {components} --brief 或指定 ID。可组合或原创。\n'
                 body += "按需查 image-motion.md 对应小节。使用逐字动效时查 text-motion.md 和所选预设的样张，复核读清时间。\n"
         if rec["stage"] == "concept":
             body += f"""
@@ -701,7 +727,7 @@ auto 转场按相邻页落实为 crossfade、shutter 或 none。
                 + "请在下面的验收命令末尾追加全部关键段，例如 --segment 2:1。承诺 Canvas 动效的段改用 --canvas 2:1。"
                 + "对本轮主文字关键段指定 --frames 12，实看后在对应 motion 观察中写明字形、可读时刻与遮挡。"
                 + "讲解停留时仍在运行的场景应持续运动，进度到终点后保持读数、标题和步进稳定，不循环整段。"
-                + f'有此类场景时按 image-motion.md 用 node "{DECK / "scripts/check_hold.mjs"}" 抽查代表段，主段结束后看三帧，在 observation 记录目标变化。'
+                + f'有此类场景时按 image-motion.md 用 {_deck_command("check_hold.mjs")} 抽查代表段，主段结束后看三帧，在 observation 记录目标变化。'
                 + '在 review.json 的 motion 数组逐段记录实际看图结论，例如 '
                 + '[{"page":2,"step":1,"canvas":true,"focus":"浪花","observation":"浪花沿浪尖升起，未遮住标题"}]。'
                 + "检查焦点、遮挡、重复套路、节奏和落定后的可读性。未修复的问题写入 vetoes。"
@@ -709,10 +735,10 @@ auto 转场按相邻页落实为 crossfade、shutter 或 none。
             body += f"""
 按 plan.md 和用户选定的 cover-{rec["selected"]}.png 美术方向，在 deck/index.html 中完成整套 HTML。自己的素材放入 deck/assets，保留可信的 runtime。只交付这三项。
 按已规划的动静关系完成构图。允许完整插画结合局部特效，需独立运动的部分才拆件。正文和数据保持可编辑。先运行
-python -X utf8 "{DECK / "scripts/verify_deck.py"}" deck --out static-review --motion-policy layout
+{verify} deck --out static-review --motion-policy layout
 查看终态接触表及重点大图，按内容保真、图文、字体、整套节奏、完成度各 20 分自评，弱页先返修再看图。
 {motion_task}
-python -X utf8 "{DECK / "scripts/verify_deck.py"}" deck --out final-review --motion-policy {policy} --playback {playback}
+{verify} deck --out final-review --motion-policy {policy} --playback {playback}
 检查实际抽帧。在当前任务目录（brief.json 同级）保存 review.json，内容含 dimensions（五个 0～20 数值，键名为 {", ".join(quality_rounds.DIMENSION_KEYS)}）、issues（总分低于 100 时记录具体扣分位置和改进办法，每项有 fix 和 page）和 vetoes（未解决问题，含 detail，通过则留空）。工作台会重新用 Edge 验收。
 """
     body += "\n完成后请告知用户回工作台点「检查并接收」。Codex 后台执行模式会自动接收。"
@@ -734,8 +760,15 @@ def prepare(folder, rec):
             rec["font"],
         ]
         if not (work / "deck/index.html").exists():
-            command(args, work)
-            update(folder, starter_digest=hashlib.sha256((work / "deck/index.html").read_bytes()).hexdigest())
+            starter = json.loads(command(args, work))
+            reasons = {"permission_required": "所选字体尚未确认随稿许可", "ambiguous": "有多个可用字体匹配",
+                       "not_found": "所选字体不可用"}
+            notice = next((reasons[f["status"]] for f in starter.get("bundled_fonts", [])
+                           if f["status"] in reasons), "")
+            if notice:
+                notice += "，初稿未嵌入该字体。其他设备可能使用系统字体，请在资源库核对。"
+            update(folder, font_notice=notice,
+                   starter_digest=hashlib.sha256((work / "deck/index.html").read_bytes()).hexdigest())
     if rec["method"] == "quick":
         assets = work / "deck/assets/images"
         source = work / rec["source"] if rec["source"] else None
@@ -748,7 +781,7 @@ def prepare(folder, rec):
         return
     context = {
         "shared_root": str(ROOT),
-        "styles_command": f'python "{DECK / "scripts/list_assets.py"}" styles',
+        "styles_command": _deck_command("list_assets.py") + " styles",
     }
     sid = rec["style"]
     if sid:
@@ -883,6 +916,7 @@ def accept(folder, rec):
         shutil.copyfile(file, dst)
     if not (target / "index.html").is_file():
         raise ValueError("未找到 deck/index.html")
+    proof_inputs, _ = project_previews.inputs(target)
     audit = bundle / "audit"
     args = [DECK / "scripts/verify_deck.py", target, "--out", audit, *checks]
     if rec["intensity"] != "static" and len(re.findall(r"<section\b", (target / "index.html").read_text("utf8"), re.I)) > 1:
@@ -929,8 +963,10 @@ def accept(folder, rec):
         if score["vetoes"]:
             raise ValueError("美术复核仍有未解决的问题，请先修正")
         rating = score["total"]
+    if project_previews.inputs(target)[0] != proof_inputs:
+        raise ValueError("素材在检查期间已更新，请重新生成校样")
     target.rename(folder / "published")
-    update(folder, status="ready", rating=rating, detail="Edge 验收已通过，HTML 离线包可下载")
+    update(folder, status="ready", rating=rating, proof_inputs=proof_inputs, detail="Edge 验收已通过，HTML 离线包可下载")
 
 
 def run_agent(folder):
@@ -1057,12 +1093,12 @@ def copy_existing(key):
     return {"id": new_id}
 
 
-def post(path, b):
+def post(path, b, *, server=None):
     import app
 
     if path == "/api/studio/handoff":
         from scripts.handoff import handle
-        return handle(b)
+        return handle(b, server=server)
     if path.startswith("/api/studio/atlas/"):
         import motion_atlas
         return motion_atlas.post(path.removeprefix("/api/studio/atlas/"), b)

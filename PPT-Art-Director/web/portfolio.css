@@ -54,12 +54,6 @@ body > header #host-status {
 #host-status::before {content:""; width:6px; height:6px; background:#e7b570; border-radius:50%}
 #host-status.connected::before {background:#74dabc}
 body > header #host-status:hover {color:#fff}
-#executor {
-  position:fixed; inset:calc(var(--bar-height) + 8px) var(--folio-margin) auto auto;
-  background:white; border:1px solid var(--folio-faint);
-  box-shadow:0 8px 22px #05081618;
-  width:min(330px,92vw); padding:14px 18px; line-height:1.75;
-}
 body > header #studio-launch, #upload-ppt {
   margin:0; display:inline-flex; justify-content:center; align-items:center; gap:8px;
   font-weight:600; font-size:14px; padding:0 17px; height:37px; border-radius:4px;

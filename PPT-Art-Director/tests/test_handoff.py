@@ -238,6 +238,53 @@ class HandoffTests(unittest.TestCase):
             self.assertEqual(self.call("task.status")["state"], "pending")
             run.assert_not_called()
 
+    def test_registration_reads_only_desktop_profile_and_no_private_config_fields(self):
+        from types import SimpleNamespace
+        profile = self.data / "主 用户"
+        skills = profile / ".codex/skills"
+        ppt, deck = skills / "ppt-art-director", skills / "deck-art-director"
+        server = SimpleNamespace(registration_home=profile)
+        payload = dict(op="capabilities", protocol=1, operationId="inspect")
+
+        def check(expected):
+            with patch.object(Path, "home", return_value=self.data / "isolated"):
+                info = studio.post("/api/studio/handoff", payload, server=server)["result"]
+            self.assertEqual(info["workspace"], str(self.data))
+            self.assertNotIn("not-for-ui", json.dumps(info))
+            host = info["hosts"]["codex"]
+            self.assertEqual(host["registration"], expected)
+            self.assertEqual(info["hosts"]["antigravity"]["registration"], "missing")
+            return host
+
+        self.assertFalse(check("missing")["pptSkill"])
+        deck.mkdir(parents=True)
+        (deck / "SKILL.md").write_text("local", "utf8")
+        self.assertTrue(check("partial")["deckSkill"])
+        ppt.mkdir()
+        (ppt / "SKILL.md").write_text("local", "utf8")
+        meta = ppt / "workbench.json"
+        meta.write_text("{", "utf8")
+        self.assertIsNone(check("unverified")["binding"])
+        old = self.data / "旧工作台"
+        app.write_json(meta, dict(root=str(old), edition="codex", version=handoff.VERSION, secret="not-for-ui"))
+        before = meta.read_bytes()
+        self.assertEqual(check("mismatch")["binding"], str(old))
+        self.assertEqual(meta.read_bytes(), before)
+        app.write_json(meta, dict(root=str(studio.ROOT), edition="codex", version=handoff.VERSION))
+        check("modified")
+        self.assertFalse(old.exists())
+
+    def test_changed_instance_cannot_claim_even_the_same_task(self):
+        from types import SimpleNamespace
+        data = dict(protocol=1, operationId="same", op="task.claim", project=self.folder.name,
+                    task=self.task["id"], host="codex", workspaceInstance="old", **self.credentials)
+        server = SimpleNamespace(instance_id="new")
+        result = studio.post("/api/studio/handoff", data, server=server)
+        self.assertEqual(result["error"]["code"], "WORKSPACE_CHANGED")
+        self.assertEqual(self.call("task.status")["state"], "pending")
+        data["workspaceInstance"] = "new"
+        self.assertTrue(studio.post("/api/studio/handoff", data, server=server)["ok"])
+
     def test_dispatch_is_single_shot_and_only_returns_a_candidate(self):
         import sys
         started, release = threading.Event(), threading.Event()
@@ -294,6 +341,28 @@ class HandoffTests(unittest.TestCase):
             edits.adopt(self.folder, self.task["id"], verify)
         self.assertEqual(self.index.read_text("utf8"), page())
         self.assertEqual(self.call("task.status")["state"], "claimed")
+
+    def test_checked_proof_expires_on_asset_only_change(self):
+        from scripts.agent_tasks import Problem, download
+        candidate = self.submit()
+
+        def write_proof(deck, rec):
+            audit = deck.parent / "audit"
+            audit.mkdir()
+            (audit / "contact-sheet.png").write_bytes(b"preview")
+
+        with patch.object(studio, "check_modified_deck", side_effect=write_proof):
+            self.assertTrue(self.call("review.check", confirm=True, candidate=candidate)["sheet"])
+        args = (self.folder, self.task["id"], candidate, "task-proof")
+        self.assertEqual(download(*args)[0], b"preview")
+        (self.folder / "published/assets/a.png").write_bytes(b"changed")
+        stale = self.call("task.status")
+        self.assertEqual(stale["state"], "stale")
+        self.assertFalse(stale.get("sheet"))
+        self.assertFalse(studio.record_for_browser(self.folder)["edit_task"].get("sheet"))
+        with self.assertRaises(Problem):
+            download(*args)
+        self.call("review.accept", "REVISION_CONFLICT", confirm=True, candidate=candidate)
 
     def test_changed_assets_block_check_and_leave_candidate_downloadable(self):
         candidate = self.submit()

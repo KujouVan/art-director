@@ -1,0 +1,17 @@
+/* Desktop adjustments stay in the workbench WebView, never inside a deck. */
+.m4-opening body { cursor: progress }
+.m4-opening #ad-root, .m4-opening #projects { pointer-events: none }
+#ad-root .ad-hero-actions .m4-edit {
+  gap: .48em; border-bottom: 2px solid transparent; font-weight: 640;
+}
+#ad-root .m4-edit svg { width: 1.1em; height: 1.1em }
+#ad-root .m4-edit:hover { border-bottom-color: var(--signal) }
+#ad-root .ad-tile[data-m4-version] .ad-meta::after {
+  content: attr(data-m4-version); color:var(--text); font-weight:600
+}
+@container (max-width: 950px) {
+  #ad-root .ad-hero-actions .m4-edit { display:none }
+}
+@media (max-width: 950px) {
+  #ad-root .ad-hero-actions .m4-edit { display:none }
+}

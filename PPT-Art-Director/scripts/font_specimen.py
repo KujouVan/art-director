@@ -13,7 +13,9 @@ if __package__ in (None, ''):
     sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 import pad_fonts
 
-DEFAULT_ROOT = Path(__file__).resolve().parents[1] / 'library/fonts'
+from asset_paths import data_root
+
+DEFAULT_ROOT = data_root() / 'library/fonts'
 
 
 def _parts(value):

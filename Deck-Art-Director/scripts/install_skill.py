@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import argparse
+import os
 import json
 import re
 import shutil
@@ -219,6 +220,8 @@ def doctor(home: Path = HOME, target: str = "all") -> dict:
     legacy_clean = not legacy.exists()
 
     agy_ok = agy_sync and not manifest_errors and legacy_clean
+    default = ROOT.parent.parent/"Data" if (ROOT.parent/"portable.json").is_file() else ROOT.parent/"PPT-Art-Director"
+    shared = Path(os.getenv("PAD_DATA") or default).resolve()
     checks = {
         "codex": {
             "path": str(c_dest),
@@ -234,8 +237,8 @@ def doctor(home: Path = HOME, target: str = "all") -> dict:
         },
         "runtime_ready": len(missing_runtime) == 0,
         "missing_runtime": missing_runtime,
-        "shared_styles_ready": (ROOT.parent / "PPT-Art-Director/styles").is_dir(),
-        "shared_fonts_ready": (ROOT.parent / "PPT-Art-Director/library/fonts/catalog.json").is_file(),
+        "shared_styles_ready": (shared / "styles").is_dir(),
+        "shared_fonts_ready": (shared / "library/fonts/catalog.json").is_file(),
         "tools": {
             "node": shutil.which("node"),
             "ffmpeg": shutil.which("ffmpeg"),

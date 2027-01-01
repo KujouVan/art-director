@@ -35,6 +35,8 @@ for ($n = $start; $n -le $end; $n++) { '{0}/{1}  {2}' -f $n, $lines.Length, $lin
 
 PPTX 的「动态设计」默认采用 PowerPoint 原生动画（`native`），用户选择静态设计（`static`）时保持静态。旧混合项目按原生动画打开。若 `plan.needs_review` 为真，在「我的项目」的项目菜单里打开「动态设计」，请用户核对标记的页面并保存策略，保留已有成品。
 
+需要查本机素材时，沿用工作台的 `PAD_DATA`，直接用本 Skill 的 `scripts/pad_cli.py assets search --query "关键词"`，字体另加 `--type font --text "本页原句"`。按来源核对用途。同图的不同来源不互借许可。只取用户已确认可随稿交付的文件，保留 PPT 工程素材登记和复核。禁止代用户确认许可或把私库路径、标签和清单传给外部任务。
+
 收到工作台 HTML 修改任务或 `task-claim` 领取说明时，转用 Deck Art Director 规范。先核对 `stage=edit` 和工作副本范围。领取成功后仅使用 `result.path` 指向的副本，按 `result.submitArgs` 交回。仅收到手动文件任务时按说明交付，由创作者在工作台检查接收。已有 PPTX 任务沿用下方流程。
 
 当用户从统一工作台复制来任务指令时，先核对任务类型：

@@ -918,6 +918,7 @@ def _start_tags(sid):
     executable = find_codex_executable()
     if not executable:
         raise ValueError('未找到 Codex CLI')
+    app.index_style(sid)
     refs = [r for r in app.scan_style(sid) if r['status'] == 'unlabeled' and r['kind'] == 'references']
     if not refs:
         return {'status': 'complete', 'done': 0, 'total': 0}
@@ -969,8 +970,9 @@ def _tag_worker(sid, refs, executable):
                 raise RuntimeError('视觉标注执行未成功，未覆盖现有标签')
             tags = app.read_json(output)
             with app.LOCK:
-                current = app.read_json(folder / 'references.json')
-                entry = current.get(r['file'])
+                active = {x['file']: x for x in app.scan_style(sid)}
+                current = app.read_json(folder / 'references.json', {})
+                entry = current.get(r['file']) if active.get(r['file'], {}).get('sha256') == r['sha256'] else None
                 if entry and entry['sha256'] == r['sha256'] and entry['status'] == 'unlabeled':
                     if not isinstance(tags.get('features'), list) or not isinstance(tags.get('page_type'), list):
                         raise ValueError('视觉标注结果格式无效')

@@ -67,9 +67,11 @@ html.ad-ready body:has(#ad-root[data-theme=dark]) {
   transform:translateX(var(--nav-x));background:var(--signal);transition:transform .38s cubic-bezier(.22,.78,.24,1),width .38s}
 [data-theme=dark] .ad-sections i {height:3px;box-shadow:0 -1px 14px #1265f8aa;background:#3485ff}
 .ad-utilities {margin-left:auto;gap:clamp(3px,1.07vw,23px)}
-#ad-root .ad-local {display:grid;place-items:center;width:23px;height:36px;margin-left:-8px}
-.ad-local i {display:block;width:7px;height:7px;border-radius:50%;background:var(--sub)}
+#ad-root .ad-local {display:flex;align-items:center;justify-content:center;gap:5px;min-width:30px;height:36px;font-size:13px}
+.ad-local svg {width:18px;height:18px}
+.ad-local i {width:6px;height:6px;border-radius:50%;background:var(--sub)}
 .ad-local i[data-ready=true] {background:#13966a}
+@media(max-width:1180px){.ad-local span{display:none}}
 .ad-local:hover i {box-shadow:0 0 0 5px var(--hover)}
 .ad-search {display:flex;align-items:center;gap:10px;width:clamp(180px,15.3vw,360px);color:var(--sub);
   border-bottom:1px solid var(--thin);margin-right:1.5vw;height:37px}
@@ -252,7 +254,6 @@ html.ad-ready body:has(#ad-root[data-theme=dark]) {
 @media(max-width:1060px){
   html.ad-ready body {--pad:23px}
   .ad-utilities {gap:5px}
-  #ad-root .ad-local {margin-left:0}
   .ad-search {width:145px;gap:4px}
   #ad-root .ad-brand {font-size:19px;gap:7px}
   #ad-root .ad-brand svg {width:33px}

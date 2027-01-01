@@ -10,5 +10,6 @@
 
 # Check the Windows workbench sources with their original CRLF endings.
 PPT-Art-Director/** whitespace=trailing-space,space-before-tab,cr-at-eol
+desktop/portable-requirements.lock whitespace=trailing-space,space-before-tab,cr-at-eol
 # These files are emitted verbatim by Vite, including upstream license text.
 PPT-Art-Director/web/workbench/** linguist-generated=true -whitespace

@@ -18,8 +18,7 @@ ROOT = Path(__file__).resolve().parents[1]
 RUNTIME_SRC = ROOT / "runtime"
 REVEAL_SRC = ROOT / "vendor" / "reveal.js" / "dist"
 EXTRACT_PPTX = ROOT / "upstream" / "frontend-slides-main" / "scripts" / "extract-pptx.py"
-PPT_ART_DIRECTOR = ROOT.parent / "PPT-Art-Director"
-SHARED_FONTS_DIR = PPT_ART_DIRECTOR / "library" / "fonts"
+sys.path.insert(0, str(ROOT.parent / "PPT-Art-Director"))
 
 
 def slugify(name: str) -> str:
@@ -37,10 +36,11 @@ def font_format(suffix: str) -> str:
 
 
 def bundle_fonts(font_queries: list[str], dest_dir: Path) -> list[dict]:
-    catalog_path = SHARED_FONTS_DIR / "catalog.json"
-    if not catalog_path.is_file() or not font_queries:
+    if not font_queries:
         return []
-    catalog = json.loads(catalog_path.read_text(encoding="utf-8")).get("fonts", [])
+    from asset_catalog import Library
+    library = Library()
+    catalog = list(library.rows("fonts", "font"))
     fonts_out = dest_dir / "assets" / "fonts"
     fonts_out.mkdir(parents=True, exist_ok=True)
 
@@ -52,43 +52,31 @@ def bundle_fonts(font_queries: list[str], dest_dir: Path) -> list[dict]:
         if not q:
             continue
         ql = q.lower()
-        # 优先精确匹配 family / full_name，再退化到子串匹配
-        match = None
-        for f in catalog:
-            if not f.get("render_ok", True):
-                continue
-            fam = str(f.get("family") or "").lower()
-            full = str(f.get("full_name") or "").lower()
-            if ql == fam or ql == full:
-                match = f
-                break
-        if match is None:
-            for f in catalog:
-                if not f.get("render_ok", True):
-                    continue
-                hay = f"{f.get('family','')} {f.get('full_name','')} {' '.join(f.get('sources') or [])}".lower()
-                if ql in hay:
-                    match = f
-                    break
-        if match is None:
-            bundled.append({"query": q, "status": "not_found"})
+        matches = [f for f in catalog if f.get("render_ok", True) and
+                   ql in (f["id"], f.get("font_id"), str(f["family"]).lower(), str(f["full_name"]).lower())]
+        if not matches:
+            matches = [f for f in catalog if f.get("render_ok", True)
+                       and ql in f"{f['family']} {f['full_name']}".lower()]
+        approved = [f for f in matches if f["permission"] == "approved"]
+        if len(approved) != 1:
+            status = "ambiguous" if approved else "permission_required" if matches else "not_found"
+            bundled.append({"query": q, "status": status})
             continue
-
-        src = (SHARED_FONTS_DIR / match["file"]).resolve()
-        if not src.is_file():
-            bundled.append({"query": q, "status": "file_missing"})
-            continue
-
-        safe_name = slugify(match.get("full_name") or match.get("family") or src.stem) + src.suffix.lower()
+        match = approved[0]
+        safe_name, data = library.selected("fonts", match["id"])
         dst = fonts_out / safe_name
-        shutil.copy2(src, dst)
-        fam_name = match.get("family") or q
+        if not dst.exists():
+            with dst.open("xb") as out:
+                out.write(data)
+        elif dst.read_bytes() != data:
+            raise ValueError("字体目标文件已存在且内容不同")
+        fam_name = (match.get("family") or q).replace(chr(92), '').replace(chr(39), '').replace(chr(10), ' ')
         is_var = bool(match.get("variable"))
         weight_css = "100 900" if is_var else str(int(match.get("weight") or 400))
         css_lines.append(
             f"@font-face {{\n"
             f"  font-family: '{fam_name}';\n"
-            f"  src: url('fonts/{safe_name}') format('{font_format(src.suffix)}');\n"
+            f"  src: url('fonts/{safe_name}') format('{font_format(dst.suffix)}');\n"
             f"  font-weight: {weight_css};\n"
             f"  font-style: normal;\n"
             f"  font-display: swap;\n"

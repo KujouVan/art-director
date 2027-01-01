@@ -16,7 +16,13 @@
 | [PPT Art Director](PPT-Art-Director/README.md) | 导入 PPTX、设计封面、排版、配置原生动画、在 PowerPoint 实际渲染并审稿 | 可继续编辑的 PPTX |
 | [Deck Art Director](Deck-Art-Director/README.md) | 分步揭示、跨页转场、文字动效、镜头曲线、多对象联动、浏览器编辑和撤销重做 | 可编辑工程，或移除编辑器的单文件 HTML |
 
-## 本机启动
+## M5 便携试用版
+
+如果拿到的是 `ArtDirector-Portable-win-x64.zip`，完整解压到可写的普通目录后，双击 `Art Director/ArtDirector.exe`。便携版自带 Python、Node 和已编译的桌面窗口。安装在系统中的 Codex 和 Antigravity 插件保留原有绑定。工作台内的「宿主与交接」会生成指向当前目录的领取命令。
+
+升级前结束交接并关闭窗口。把整个 `Data` 复制到尚未启动的新版本，保留旧目录以便回退。详细步骤见[便携版使用说明](desktop/portable-guide.txt)和[构建与验收](desktop/PORTABLE.md)。
+
+## 源码版启动
 
 在 Windows 10 或 11 安装 Python 3.10 以上版本、Node.js 22 以上版本和 Edge 或 Chrome。PowerPoint 渲染、重设计和原生动画验收需要桌面版 Microsoft PowerPoint。视频抽帧另需 FFmpeg。只放映仓库里的 HTML 示例时，用浏览器即可。
 

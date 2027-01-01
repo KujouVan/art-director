@@ -214,7 +214,8 @@ def main() -> int:
 
     deck_dir = Path(args.deck_dir).resolve()
     verify_dir = Path(args.out).resolve() if args.out else (deck_dir / "verify")
-    cmd = ["node", str(VERIFY_MJS), str(deck_dir), "--out", str(verify_dir)]
+    node = ROOT.parent.parent / "Runtime/Node/node.exe" if (ROOT.parent / "portable.json").is_file() else "node"
+    cmd = [str(node), str(VERIFY_MJS), str(deck_dir), "--out", str(verify_dir)]
     cmd.extend(["--motion-policy", args.motion_policy, "--frames", str(args.frames)])
     if args.playback:
         cmd.extend(["--playback", args.playback])

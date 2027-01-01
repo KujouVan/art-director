@@ -528,14 +528,18 @@ def audit_catalog_renders(root):
     return {'checked': len(data.get('fonts', [])), 'render_failed': failed}
 
 
-def _read_overrides(root):
+def _read_overrides(root, *, for_update=False):
     ov_path = Path(root) / 'overrides.json'
-    if not ov_path.is_file():
-        return {}
     try:
-        data = json.loads(ov_path.read_text(encoding='utf-8'))
-        return data if isinstance(data, dict) else {}
-    except Exception:
+        data = json.loads(ov_path.read_text(encoding='utf-8-sig'))
+        if not isinstance(data, dict) or not all(isinstance(row,dict) for row in data.values()):
+            raise ValueError('invalid overrides')
+        return data
+    except FileNotFoundError:
+        return {}
+    except (OSError, ValueError):
+        if for_update:
+            raise ValueError('字体标注无法读取，已保留原文件。请先核对 overrides.json') from None
         return {}
 
 
@@ -546,7 +550,7 @@ def save_font_override(root, fid, roles=None, traits=None, usable_override=None)
     target = next((f for f in cat_before['fonts'] if f['id'] == fid), None)
     if target is None:
         raise ValueError('未知字体')
-    overrides = _read_overrides(root)
+    overrides = _read_overrides(root, for_update=True)
     cur = dict(overrides.get(fid, {}))
 
     if roles is not None:
@@ -638,7 +642,7 @@ def font_path(root, entry):
 
 
 def inspect_file(path):
-    collection = TTCollection(path) if path.suffix.lower() == '.ttc' else None
+    collection = TTCollection(path) if path.suffix.lower() in ('.ttc', '.otc') else None
     fonts = collection.fonts if collection else [TTFont(path)]
     try:
         for index, font in enumerate(fonts):
@@ -778,7 +782,12 @@ def check_text(root, fid, text, font_dirs=None, reg_names=None):
     if entry is None:
         raise ValueError('未知字体')
     path = font_path(root, entry)
-    with TTFont(path, fontNumber=entry['face_index']) as font:
+    return check_face(path, entry, text)
+
+
+def check_face(path, entry, text):
+    fid = entry['id']
+    with TTFont(path, fontNumber=entry.get('face_index', 0)) as font:
         cmap = font.getBestCmap() or {}
         missing = ''.join(sorted({c for c in text if not c.isspace() and ord(c) not in cmap}))
     installed = bool(entry.get('installed'))
@@ -798,7 +807,11 @@ def preview(root, fid):
     if entry is None:
         raise ValueError('未知字体')
     path = font_path(root, entry)
-    sample = '平面设计 · 阿米娅' if entry['cjk_glyphs'] else 'AMIYA / RHODES ISLAND'
+    return preview_face(path, entry)
+
+
+def preview_face(path, entry, sample=''):
+    sample = sample or ('平面设计 · 阿米娅' if entry['cjk_glyphs'] else 'AMIYA / RHODES ISLAND')
     im = Image.new('RGB', (1000, 160), '#edf1ee')
     draw = ImageDraw.Draw(im)
     size = 64
