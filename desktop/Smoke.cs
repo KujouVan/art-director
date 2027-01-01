@@ -155,6 +155,14 @@ internal sealed partial class Workspace {
             await Key("m","KeyM",77);
             File.AppendAllText(LogPath,await Eval("({editor:!!window.editor, active:!!window.editor?.isActive, motion:!!window.ClickPresenter?.motion?.active, ready:document.readyState, css:document.adoptedStyleSheets.length})")+"\n");
             Check(await Eval("!window.editor?.isActive && !window.ClickPresenter?.motion?.active") == "true", "no editor hotkeys on viewer");
+            Check(await Eval(@"(() => {
+                const pen = document.querySelector('#dadInkToggle');
+                if (!pen || pen.checked || !pen.offsetWidth || document.querySelector('#dadEditBtn')?.offsetWidth) return false;
+                pen.click();
+                const shown = !!document.querySelector('.dad-ink-layer canvas')?.offsetWidth;
+                pen.click();
+                return shown && !document.querySelector('.dad-ink-layer');
+            })()") == "true", "read-only viewer exposes temporary ink only");
             await ToolbarClick("next");
             await Until("m4Desktop.state().index===1", "viewer page two");
             await Task.Delay(1100);

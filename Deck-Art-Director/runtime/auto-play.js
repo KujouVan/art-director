@@ -16,7 +16,7 @@
     });
     const blocked = () => document.hidden || window.editor?.isActive || presenter.motion?.active ||
       stage.hasAttribute("data-dad-preview") ||
-      !!document.querySelector('.dad-overview[data-open="true"],[popover]:popover-open');
+      !!document.querySelector('.dad-overview[data-open="true"],[popover]:popover-open,#dadInkToggle:checked');
     let running = !reduced.matches, ended = false, timer, hint;
     const button = document.createElement("button");
     button.className = "export-hidden";

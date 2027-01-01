@@ -141,6 +141,293 @@
     return rects;
   }
 
+  function isControl(e) {
+    return e.composedPath().some(node => node instanceof Element &&
+      (node.matches(INTERACTIVE_SELECTOR) || node.matches(".overlay, .btn")));
+  }
+
+  // Session-only presenter ink. Keep both the backing surface and its cursor
+  // outside the slide tree, so neither history nor a saved deck contains marks.
+  function mountInk(stage, hud, flashHud) {
+    const colors = {朱红:"#ff5347", 金黄:"#ffcd38", 薄荷:"#48edb3", 天蓝:"#54baff", 白色:"#ffffff"};
+    const storageKey = "dad.presenter.ink.v1";
+    const prefs = {color:colors.朱红, size:5, hold:1.2, glow:true};
+    const tool = document.createElement("div");
+    tool.className = "dad-ink-tool";
+    tool.innerHTML = `
+      <label class="dad-ink-enable" title="左拖圈画 · 右拖画框 · 右击清除">
+        <input type="checkbox" id="dadInkToggle" autocomplete="off">圈画
+      </label>
+      <button type="button" id="dadInkOptions" title="圈画设置" aria-label="圈画设置" aria-expanded="false" aria-controls="dadInkPanel">
+        <svg viewBox="0 0 12 12" width="12" height="12" aria-hidden="true"><path d="M2 4l4 4 4-4" fill="none" stroke="currentColor" stroke-width="1.6"/></svg>
+      </button>
+      <div id="dadInkPanel" role="group" aria-label="圈画设置" hidden>
+        <div class="dad-ink-row"><b>画笔颜色</b>
+          <div class="dad-ink-colors">${Object.entries(colors).map(([name,c]) =>
+            `<button type="button" data-ink-color="${c}" style="--swatch:${c}" title="${name}" aria-label="${name}"></button>`).join("")}</div>
+        </div>
+        <label class="dad-ink-row">粗细<input id="dadInkSize" type="range" min="2" max="12" step="1" autocomplete="off"><output for="dadInkSize"></output></label>
+        <label class="dad-ink-row">停留<input id="dadInkHold" type="range" min=".3" max="5" step=".1" autocomplete="off"><output for="dadInkHold"></output></label>
+        <label class="dad-ink-row">柔光<input id="dadInkGlow" type="checkbox" autocomplete="off"></label>
+        <div class="dad-ink-hint">左拖圈画　右拖画框　右击清除</div>
+      </div>`;
+    hud.appendChild(tool);
+    const find = id => tool.querySelector("#dadInk" + id);
+    const toggle = find("Toggle"), options = find("Options"), panel = find("Panel");
+    const size = find("Size"), hold = find("Hold"), glow = find("Glow");
+    const swatches = tool.querySelectorAll("[data-ink-color]");
+    const layer = document.createElement("div");
+    layer.className = "dad-ink-layer export-hidden";
+    layer.setAttribute("data-html-deck-editor-ui", "");
+    layer.setAttribute("aria-hidden", "true");
+    const cursor = document.createElement("style"), canvas = document.createElement("canvas");
+    layer.append(cursor, canvas);
+    const ctx = canvas.getContext("2d");
+    let loaded = false;
+    function reflect() {
+      tool.style.setProperty("--pen", prefs.color);
+      for (const b of swatches) b.setAttribute("aria-pressed", String(b.dataset.inkColor === prefs.color));
+      size.value = prefs.size;
+      hold.value = prefs.hold;
+      glow.checked = prefs.glow;
+      size.nextElementSibling.textContent = prefs.size + " px";
+      hold.nextElementSibling.textContent = prefs.hold.toFixed(1) + " 秒";
+      const dot = `<svg xmlns="http://www.w3.org/2000/svg" width="20" height="20"><circle cx="10" cy="10" r="5" fill="${prefs.color}" stroke="#17191d" stroke-width="3"/><circle cx="10" cy="10" r="5" fill="none" stroke="white" stroke-width="1.5"/></svg>`;
+      cursor.textContent = `deck-stage {cursor:url("data:image/svg+xml,${encodeURIComponent(dot)}") 10 10,crosshair; user-select:none}`;
+    }
+    // Don't touch storage at all on an ordinary offline playback.
+    function loadPrefs() {
+      if (loaded) return;
+      loaded = true;
+      try {
+        const p = JSON.parse(localStorage.getItem(storageKey) || "{}");
+        if (Object.values(colors).includes(p.color)) prefs.color = p.color;
+        if (Number.isInteger(p.size) && p.size >= 2 && p.size <= 12) prefs.size = p.size;
+        if (Number.isFinite(p.hold) && p.hold >= .3 && p.hold <= 5) prefs.hold = p.hold;
+        if (typeof p.glow === "boolean") prefs.glow = p.glow;
+      } catch { /* Storage may be disabled for local files. */ }
+      reflect();
+    }
+    function savePrefs() {
+      reflect();
+      try { localStorage.setItem(storageKey, JSON.stringify(prefs)); } catch { /* session only */ }
+    }
+    for (const b of swatches) b.onclick = () => { prefs.color = b.dataset.inkColor; savePrefs(); };
+    panel.oninput = () => {
+      prefs.size = size.valueAsNumber;
+      prefs.hold = hold.valueAsNumber;
+      prefs.glow = glow.checked;
+      savePrefs();
+    };
+    function setPanel(open) {
+      if (open) loadPrefs();
+      panel.hidden = !open;
+      options.setAttribute("aria-expanded", String(open));
+      if (open) flashHud();
+    }
+    options.onclick = e => {
+      setPanel(panel.hidden);
+      if (e.detail) options.blur();
+    };
+    tool.addEventListener("keydown", e => {
+      if (e.key === "Escape") { setPanel(false); options.focus(); }
+      e.stopPropagation();
+    }, true);
+
+    // Coordinates are viewport CSS pixels, independent of the deck's fit and
+    // camera transform. Allocate device pixels only when the pen is enabled.
+    const marks = [];
+    let drag = null, frame = 0, timer = 0, fadeStart = null, blockedClick = null;
+    function fit() {
+      const scale = Math.min(devicePixelRatio || 1, 2);
+      canvas.width = Math.round(innerWidth * scale);
+      canvas.height = Math.round(innerHeight * scale);
+      ctx.setTransform(scale, 0, 0, scale, 0, 0);
+      ctx.lineCap = ctx.lineJoin = "round";
+    }
+    function drawMark(mark, trim) {
+      const {points, color, size, glow, rect} = mark;
+      const start = points[0], end = points.at(-1);
+      ctx.strokeStyle = color;
+      ctx.lineWidth = size;
+      ctx.shadowColor = color;
+      ctx.shadowBlur = glow ? size * 1.5 * ctx.getTransform().a : 0;
+      ctx.beginPath();
+      if (rect) {
+        const w = end.x - start.x, h = end.y - start.y;
+        const r = Math.min(7, Math.abs(w) / 2, Math.abs(h) / 2);
+        const length = 2 * (Math.abs(w) + Math.abs(h)) + (2 * Math.PI - 8) * r;
+        ctx.roundRect(start.x, start.y, w, h, r);
+        if (trim) {
+          ctx.setLineDash([length * (1 - trim), length * 2]);
+          ctx.lineDashOffset = -length * trim;
+        }
+        ctx.stroke();
+        ctx.setLineDash([]);
+        ctx.lineDashOffset = 0;
+        return;
+      }
+      // Trim by distance, so slowly drawn corners disappear at the same speed.
+      const cut = end.dist * trim;
+      let i = 1;
+      while (i < points.length - 1 && points[i].dist < cut) i++;
+      const a = points[i-1], b = points[i], t = (cut-a.dist) / (b.dist-a.dist);
+      const x = a.x + (b.x-a.x)*t, y = a.y + (b.y-a.y)*t;
+      function path(variable) {
+        ctx.beginPath();
+        ctx.moveTo(x, y);
+        for (let j=i; j<points.length; j++) {
+          const p = points[j], q = points[j+1] || p;
+          const mx = (p.x+q.x)/2, my = (p.y+q.y)/2;
+          ctx.quadraticCurveTo(p.x, p.y, mx, my);
+          if (variable) {
+            ctx.lineWidth = p.width;
+            ctx.stroke();
+            ctx.beginPath();
+            ctx.moveTo(mx, my);
+          }
+        }
+        if (!variable) ctx.stroke();
+      }
+      // One continuous glow under the pressure strokes avoids bright joints.
+      if (glow) { ctx.lineWidth = size * .65; path(false); ctx.shadowBlur = 0; }
+      path(true);
+    }
+    function paint(now) {
+      frame = 0;
+      const k = fadeStart === null ? 0 : Math.min(1, Math.max(0, (now - fadeStart) / 600));
+      ctx.clearRect(0, 0, innerWidth, innerHeight);
+      if (k === 1) { marks.length = 0; fadeStart = null; return; }
+      const trim = k*k*(3-2*k);
+      canvas.style.opacity = String(1 - k*k);
+      for (const mark of marks) drawMark(mark, trim);
+      if (fadeStart !== null) requestPaint();
+    }
+    function requestPaint() {
+      if (!frame) frame = requestAnimationFrame(paint);
+    }
+    function clear() {
+      const id = drag?.id;
+      if (drag?.mark) blockedClick = id;
+      drag = null;
+      if (id != null && stage.hasPointerCapture(id)) stage.releasePointerCapture(id);
+      clearTimeout(timer);
+      cancelAnimationFrame(frame);
+      frame = 0;
+      fadeStart = null;
+      marks.length = 0;
+      if (layer.isConnected) ctx.clearRect(0, 0, innerWidth, innerHeight);
+    }
+    function disable() {
+      setPanel(false);
+      toggle.checked = false;
+      if (!layer.isConnected) return;
+      clear();
+      layer.remove();
+      canvas.width = canvas.height = 1;
+    }
+    toggle.checked = false;
+    toggle.onchange = () => {
+      toggle.blur();
+      if (!toggle.checked) { disable(); return; }
+      loadPrefs();
+      window.ClickPresenter?.autoplay?.stop();
+      document.body.appendChild(layer);
+      fit();
+      flashHud();
+    };
+
+    function onSlide(e) {
+      if (!layer.isConnected || !e.composedPath().includes(stage)) return false;
+      // Left-clicks on links and controls still belong to the deck. A right
+      // drag may frame the control itself, including an interactive chart.
+      if (e.button === 2 || e.type === "contextmenu")
+        return !e.composedPath().some(n => n instanceof Element && n.matches(".overlay,[data-html-deck-editor-ui]"));
+      return !isControl(e);
+    }
+    window.addEventListener("pointerdown", e => {
+      if (!e.isPrimary) return;
+      blockedClick = null;
+      if (!panel.hidden && !tool.contains(e.target)) {
+        setPanel(false);
+        // A click dismissing the palette must not advance the talk.
+        if (!isControl(e)) blockedClick = e.pointerId;
+      }
+      if (!onSlide(e) || e.pointerType === "touch" || ![0,2].includes(e.button)) return;
+      e.preventDefault();
+      stage.setPointerCapture(e.pointerId);
+      drag = {id:e.pointerId, button:e.button, start:{x:e.clientX,y:e.clientY,time:e.timeStamp,dist:0}};
+    }, true);
+    function sample(e) {
+      const {start, button} = drag;
+      const x = e.clientX, y = e.clientY;
+      if (!drag.mark) {
+        // Latch once the pointer leaves the dead zone, even for a closed loop.
+        if (Math.hypot(x-start.x, y-start.y) <= 5) return;
+        clearTimeout(timer);
+        if (fadeStart !== null) { marks.length = 0; fadeStart = null; }
+        drag.mark = {...prefs, rect:button === 2, points:[start]};
+        marks.push(drag.mark);
+        hud.removeAttribute("data-visible");
+      }
+      const {points, rect, size} = drag.mark;
+      if (rect) points[1] = {x,y};
+      else {
+        const prev = points.at(-1), d = Math.hypot(x-prev.x, y-prev.y);
+        if (d < 1) return;
+        const speed = d / Math.max(1, e.timeStamp - prev.time);
+        const width = .65 * (prev.width || size) + .35 * size * (.75 + .4/(1+speed));
+        points.push({x,y,width,dist:prev.dist+d,time:e.timeStamp});
+      }
+      requestPaint();
+    }
+    window.addEventListener("pointermove", e => {
+      if (drag?.id !== e.pointerId) return;
+      if (drag.button === 0) for (const p of e.getCoalescedEvents?.() || []) sample(p);
+      sample(e);
+    }, true);
+    window.addEventListener("pointerup", e => {
+      if (drag?.id !== e.pointerId) return;
+      sample(e);
+      const {mark, button} = drag;
+      drag = null;
+      if (!mark) {
+        if (button === 2) clear();
+        return;
+      }
+      blockedClick = e.pointerId;
+      timer = setTimeout(() => {
+        if (prefersReducedMotion()) { clear(); return; }
+        fadeStart = performance.now();
+        requestPaint();
+      }, prefs.hold*1000);
+    }, true);
+    window.addEventListener("contextmenu", e => {
+      if (drag?.button === 2 || onSlide(e) ||
+          (layer.isConnected && blockedClick != null && e.pointerId === blockedClick)) e.preventDefault();
+    }, true);
+    window.addEventListener("click", e => {
+      if (blockedClick === null || !e.detail || (e.pointerId != null && e.pointerId !== blockedClick)) return;
+      blockedClick = null;
+      e.preventDefault();
+      e.stopImmediatePropagation();
+    }, true);
+    for (const name of ["pointercancel","lostpointercapture"]) {
+      window.addEventListener(name, e => { if (drag?.id === e.pointerId) clear(); }, true);
+    }
+    window.addEventListener("blur", clear);
+    window.addEventListener("resize", () => { if (layer.isConnected) { clear(); fit(); } });
+    document.addEventListener("visibilitychange", () => { if (document.hidden) clear(); });
+    stage.addEventListener("slidechange", clear);
+    stage.addEventListener("dad:step", e => { if (e.target.hasAttribute("data-deck-active")) clear(); });
+    return {
+      clear, disable,
+      get drawing() { return !!drag; },
+      get configuring() { return !panel.hidden; },
+      closePanel() { setPanel(false); },
+    };
+  }
+
   function init() {
     const stage = getStage();
     if (!stage) return;
@@ -474,6 +761,7 @@
       <button type="button" id="dadOverviewBtn" title="幻灯片总览 (G)">总览 G</button>
       <button type="button" id="dadFullscreenBtn" title="全屏放映 (F)">全屏 F</button>
     `;
+    const ink = mountInk(stage, hud, flashHud);
 /* @author-only */
     hud.insertAdjacentHTML("beforeend", `
       <button type="button" id="dadMotionBtn" title="动效与帧批注 (M)">动效 M</button>
@@ -498,7 +786,7 @@
     const overviewGrid = overview.querySelector("#dadOverviewGrid");
 
     function flashHud() {
-      if (isEditing() || verifyAll || studio?.active) return;
+      if (isEditing() || verifyAll || studio?.active || ink.drawing) return;
       hud.setAttribute("data-visible", "true");
       if (hudTimer) clearTimeout(hudTimer);
       hudTimer = setTimeout(() => hud.removeAttribute("data-visible"), 2200);
@@ -539,6 +827,7 @@
       if (editing) stage.setAttribute("data-presenter-editing", "true");
       else stage.removeAttribute("data-presenter-editing");
       if (editing) {
+        ink.disable();
         stopClip();
         settleTransitions();
         hud.removeAttribute("data-visible");
@@ -569,7 +858,7 @@
         window.DadCues?.settle(slide,clamped);
       if (animateNewlyShown && clamped > prevShown) playClip(slide, clamped, instant);
 
-      updateStepIndicator(slide);
+      if (slide === currentSlide()) updateStepIndicator(slide);
       // 派发自定义步进事件，供本页 Canvas / 互动脚本联动大招特效
       slide.dispatchEvent(
         new CustomEvent("dad:step", {
@@ -620,6 +909,7 @@
     function replayCurrentSlide() {
       const slide = currentSlide();
       if (!slide || isEditing() || studio?.active) return;
+      ink.clear();
       stopClip();
       const groups = getStepGroups(slide);
       if (groups.length) {
@@ -651,6 +941,7 @@
       if (isEditing() || studio?.active) return;
       const open = typeof force === "boolean" ? force : overview.getAttribute("data-open") !== "true";
       if (open) {
+        ink.disable();
         const slides = getSlides(stage);
         overviewGrid.innerHTML = "";
         slides.forEach((s, idx) => {
@@ -697,6 +988,7 @@
     window.addEventListener(
       "mousemove",
       (e) => {
+        if (ink.drawing) return;
         flashHud();
         if (!G || verifyAll || isEditing() || studio?.active || prefersReducedMotion()) return;
         const slide = currentSlide();
@@ -752,6 +1044,12 @@
     window.addEventListener(
       "keydown",
       (e) => {
+        if (ink.configuring && e.key === "Escape") {
+          ink.closePanel();
+          e.stopImmediatePropagation();
+          return;
+        }
+        if (e.target.closest?.(".dad-ink-tool") && [" ", "Enter"].includes(e.key)) return;
         if (isEditing() || isTypingTarget(e.target) || studio?.active || e.isComposing) return;
 /* @author-only */
         if (e.key.toLowerCase() === "m" && studio && !e.altKey && !e.ctrlKey && !e.metaKey && !e.repeat) {
@@ -818,12 +1116,7 @@
       const sel = window.getSelection?.();
       if (sel && String(sel).trim().length > 0) return;
 
-      const path = typeof e.composedPath === "function" ? e.composedPath() : [e.target];
-      for (const node of path) {
-        if (!(node instanceof Element)) continue;
-        if (node.matches?.(INTERACTIVE_SELECTOR)) return;
-        if (node.classList?.contains("overlay") || node.classList?.contains("btn")) return;
-      }
+      if (isControl(e)) return;
 
       if (e.clientX <= window.innerWidth * 0.12) goPrev();
       else goNext();
@@ -865,6 +1158,7 @@
         isEditing,
         getStep: () => stepState.get(currentSlide()) || 0,
         enter: () => {
+          ink.disable();
           const elapsed = playing ? (performance.now() - playing.start) / 1000 : null;
           stopClip();
           settleTransitions();

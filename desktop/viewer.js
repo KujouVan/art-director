@@ -14,7 +14,12 @@
   }
   for (const type of ["keydown","keyup"]) window.addEventListener(type, shield, true);
   const rules = new CSSStyleSheet();
-  rules.replaceSync("[data-html-deck-editor-ui], #dadStudio, #editToggle {display:none!important}");
+  // The native toolbar handles navigation. Expose only the temporary pen
+  // inside the deck's HUD, including when the native toolbar is fullscreen-hidden.
+  rules.replaceSync(`
+    [data-html-deck-editor-ui]:not(.dad-hud:has(> .dad-ink-tool), .dad-ink-layer),
+    .dad-hud > :not(.dad-ink-tool), #dadStudio, #editToggle {display:none!important}
+  `);
   document.adoptedStyleSheets = [...document.adoptedStyleSheets, rules];
   const stage = () => document.querySelector("deck-stage");
   const stats = () => window.ClickPresenter?.getStats?.();
